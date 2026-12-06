@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#104b8f">
+<title>CREFTEX — لوحة تحكم الإدارة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Noto Sans Arabic',-apple-system,'Segoe UI',Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+:root{--bg0:#02081a;--bg1:#050a14;--card:#0a1526;--card2:#0d1b31;--line:#16263f;--acc:#104b8f;--acc2:#1a5fd0;--cyan:#00e5ff;--txt:#e8eefb;--sub:#8ba3c7;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b}
+html,body{height:100%}
+body{background:radial-gradient(ellipse 140% 60% at 50% -5%,#1a5fd0 0%,#0d3a8f 22%,#071e4d 45%,#040f28 70%,#02081a 100%) fixed;color:var(--txt);min-height:100vh;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none}
+input,select,textarea{font-family:inherit;color:var(--txt);background:#081226;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;width:100%;outline:none}
+input:focus,textarea:focus{border-color:var(--acc2)}
+::-webkit-scrollbar{width:0;height:0}
+.hidden{display:none!important}
+/* ============ LOGIN ============ */
+#loginWrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.lgCard{width:100%;max-width:400px;background:linear-gradient(180deg,rgba(16,75,143,.25),rgba(5,10,20,.9));border:1px solid var(--line);border-radius:24px;padding:34px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5);backdrop-filter:blur(10px)}
+.lgLogo{text-align:center;margin-bottom:8px}
+.lgLogo .t1{font-size:26px;font-weight:800;letter-spacing:1px;background:linear-gradient(90deg,#fff,#7cc4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lgLogo .t2{font-size:12px;color:var(--sub);margin-top:4px}
+.lgTitle{font-size:18px;font-weight:700;text-align:center;margin:18px 0 4px}
+.lgSub{font-size:12.5px;color:var(--sub);text-align:center;margin-bottom:22px}
+.lgBtn{width:100%;margin-top:14px;padding:14px;border-radius:14px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--acc2),var(--acc));box-shadow:0 8px 24px rgba(26,95,208,.4)}
+.lgBtn:active{transform:scale(.98)}
+.lgErr{color:var(--bad);font-size:12.5px;text-align:center;margin-top:12px;min-height:18px}
+/* ============ APP LAYOUT ============ */
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg1);padding-bottom:calc(86px + env(safe-area-inset-bottom));position:relative;box-shadow:0 0 60px rgba(0,0,0,.6);isolation:isolate}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(5,10,20,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+.topbar .tt{font-size:16px;font-weight:800}
+.topbar .tt span{color:var(--cyan)}
+.iconBtn{width:38px;height:38px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--sub)}
+.iconBtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.page{padding:16px 14px;animation:pgIn .25s ease}
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* bottom nav */
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:1000;background:rgba(8,16,32,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+.bnav button{flex:1;background:none;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;padding:6px 0;border-radius:12px}
+.bnav button svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bnav button .nic{width:46px;height:32px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#0d1b31;border:1px solid var(--line);transition:all .2s ease;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.bnav button:active .nic{transform:scale(.94)}
+.bnav button.on{color:#7cc4ff}
+.bnav button.on .nic{background:linear-gradient(135deg,var(--acc2),var(--acc));border-color:#3d7fe0;color:#fff;box-shadow:0 6px 18px rgba(26,95,208,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+.bnav button .bdg{position:absolute;margin-top:-4px;margin-inline-start:20px;background:var(--bad);color:#fff;font-size:9px;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px;font-weight:700}
+.bnav button{position:relative}
+/* stat cards */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat .lb{font-size:11.5px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.stat .lb svg{width:15px;height:15px;stroke:var(--cyan);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stat .vl{font-size:20px;font-weight:800;margin-top:6px}
+.stat .vl small{font-size:11px;color:var(--sub);font-weight:500}
+.stat.big{grid-column:1/-1;background:linear-gradient(120deg,rgba(26,95,208,.35),rgba(16,75,143,.15));border-color:#1d3a63}
+.secT{font-size:14px;font-weight:800;margin:20px 2px 10px;display:flex;align-items:center;justify-content:space-between}
+.secT .more{font-size:11px;color:var(--cyan);font-weight:600;cursor:pointer}
+/* list rows / cards */
+.row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:9px;display:flex;align-items:center;gap:11px}
+.row .av{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--acc2),#0a2a5e);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#cfe4ff;flex-shrink:0}
+.row .inf{flex:1;min-width:0}
+.row .nm{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .sb{font-size:11px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:10px;font-weight:700;padding:4px 9px;border-radius:20px;flex-shrink:0}
+.chip.ok{background:rgba(34,197,94,.14);color:var(--ok)}
+.chip.bad{background:rgba(239,68,68,.14);color:var(--bad)}
+.chip.warn{background:rgba(245,158,11,.14);color:var(--warn)}
+.chip.info{background:rgba(0,229,255,.1);color:var(--cyan)}
+.chip.kyc-ok{background:rgba(34,197,94,.16);color:var(--ok);border:1.5px solid rgba(34,197,94,.55);padding:3px 8px;font-size:9.5px}
+.chip.kyc-no{background:rgba(245,158,11,.16);color:var(--warn);border:1.5px solid rgba(245,158,11,.55);padding:3px 8px;font-size:9.5px}
+.chip.chk{background:rgba(245,158,11,.2);color:var(--warn);border:2px solid rgba(245,158,11,.65);padding:3px 9px;font-size:9.5px;border-radius:8px}
+.chip.st-ok{background:rgba(34,197,94,.18);color:var(--ok);border:2px solid rgba(34,197,94,.6);padding:3px 9px;font-size:9.5px;border-radius:8px}
+.chip.st-bad{background:rgba(239,68,68,.18);color:var(--bad);border:2px solid rgba(239,68,68,.6);padding:3px 9px;font-size:9.5px;border-radius:8px}
+.chips{display:flex;flex-direction:row;align-items:center;gap:5px;flex-shrink:0}
+.row .av.avImg{padding:0;overflow:hidden;background:linear-gradient(135deg,#123a75,#081226);border:1.5px solid #1d3a63}
+.row .av.avImg img{width:100%;height:100%;object-fit:cover;display:block}
+/* search */
+.srch{display:flex;gap:8px;margin-bottom:12px}
+.srch input{flex:1}
+.srch button{padding:0 18px;border-radius:12px;background:linear-gradient(90deg,var(--acc2),var(--acc));color:#fff;font-weight:700;font-size:13px}
+.fltRow{display:flex;gap:7px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+.flt{flex-shrink:0;font-size:11.5px;font-weight:700;padding:7px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:var(--sub)}
+.flt.on{background:linear-gradient(90deg,var(--acc2),var(--acc));color:#fff;border-color:transparent}
+/* action buttons */
+.btn{padding:10px 16px;border-radius:12px;font-size:12.5px;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--acc2),var(--acc))}
+.btn.ok{background:linear-gradient(90deg,#16a34a,#15803d)}
+.btn.bad{background:linear-gradient(90deg,#dc2626,#b91c1c)}
+.btn.ghost{background:var(--card2);border:1px solid var(--line);color:var(--sub)}
+.btn.sm{padding:7px 12px;font-size:11px;border-radius:10px}
+.btnRow{display:flex;gap:8px;margin-top:10px}
+.btnRow .btn{flex:1;text-align:center}
+/* modal */
+.mBk{position:fixed;inset:0;z-index:100;background:rgba(2,6,16,.75);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;animation:fIn .2s}
+@keyframes fIn{from{opacity:0}}
+.mSh{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#0c1830,#050a14);border:1px solid var(--line);border-bottom:none;border-radius:22px 22px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));animation:sUp .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes sUp{from{transform:translateY(60px);opacity:0}}
+.mT{font-size:16px;font-weight:800;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.mT .x{width:30px;height:30px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--sub);font-size:15px}
+.fLb{font-size:11.5px;color:var(--sub);margin:12px 0 6px;font-weight:600}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-bottom:1px dashed var(--line);font-size:13px}
+.kv .k{color:var(--sub);font-size:12px}
+.kv .v{font-weight:700;text-align:left;direction:ltr}
+/* toast */
+#toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);z-index:200;background:#0d1b31;border:1px solid var(--line);color:var(--txt);padding:11px 20px;border-radius:14px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:88%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{border-color:rgba(34,197,94,.5)}
+#toast.bad{border-color:rgba(239,68,68,.5)}
+/* misc */
+.empty{text-align:center;padding:44px 20px;color:var(--sub);font-size:13px}
+.empty svg{width:46px;height:46px;stroke:var(--line);fill:none;stroke-width:1.6;display:block;margin:0 auto 12px}
+.spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--cyan);border-radius:50%;animation:sp .7s linear infinite;margin:0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ldC{padding:40px;text-align:center}
+.hero{background:linear-gradient(rgba(4,12,30,.62),rgba(3,9,24,.8)),url('https://i.ibb.co/0pRJFT6S/IMG.png') center/cover no-repeat;border:2px solid rgba(140,205,255,.6);border-radius:20px;padding:13px 16px;margin-bottom:14px;box-shadow:0 0 0 1px rgba(0,229,255,.18),0 12px 32px rgba(26,95,208,.45),inset 0 1px 0 rgba(255,255,255,.25);backdrop-filter:blur(14px);position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.05) 28%,transparent 45%);pointer-events:none}
+.hero .h1{position:relative}
+.hero .h2{position:relative;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.hero .h1{font-size:12.5px;color:var(--sub)}
+.hero .h2{font-size:22px;font-weight:800;margin-top:3px}
+.hero .h2 small{font-size:13px;color:var(--sub);font-weight:500}
+/* ============ صفحة فحص المستخدم — صفحة كاملة مستقلة (ليست منبثقة) ============ */
+#upView{position:fixed;top:0;right:0;left:0;bottom:calc(74px + env(safe-area-inset-bottom));z-index:900;background:radial-gradient(ellipse 140% 50% at 50% -5%,#123a75 0%,#071e4d 40%,#02081a 100%),var(--bg1);overflow-y:auto;animation:upIn .28s cubic-bezier(.2,.9,.3,1);font-size:13.5px}
+@keyframes upIn{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+#upView .upWrap{max-width:480px;margin:0 auto;min-height:100%;padding-bottom:calc(20px + env(safe-area-inset-bottom));background:rgba(5,10,20,.35)}
+.upAv{width:92px;height:92px;border-radius:50%;margin:0 auto;overflow:hidden;border:3px solid var(--acc2);box-shadow:0 8px 26px rgba(26,95,208,.45);background:#0d1b31}
+.upTabs{display:flex;gap:7px;overflow-x:auto;padding:8px 2px 12px;margin-top:10px;border-bottom:1px solid var(--line);position:sticky;top:48px;background:rgba(7,18,40,.92);backdrop-filter:blur(10px);z-index:20;border-radius:0 0 14px 14px}
+.upTabs .flt{border-radius:12px}
+.pfRow{display:flex;gap:7px;margin:10px 0}
+textarea{min-height:90px;resize:vertical}
+.imgPrv{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:8px;cursor:zoom-in}
+.logRow{font-size:11.5px;color:var(--sub);padding:9px 2px;border-bottom:1px dashed var(--line)}
+.logRow b{color:var(--txt)}
+.setRow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.setRow .t{font-size:13px;font-weight:700;margin-bottom:8px}
+/* عارض الصور بملء الشاشة داخل صفحة الفحص */
+#imgViewer{position:fixed;inset:0;z-index:300;background:rgba(2,6,16,.96);display:flex;align-items:center;justify-content:center;padding:14px}
+#imgViewer img{max-width:100%;max-height:100%;border-radius:12px}
+#imgViewer .ivx{position:absolute;top:16px;inset-inline-end:16px;width:38px;height:38px;border-radius:12px;background:var(--card2);border:1px solid var(--line);color:var(--txt);font-size:17px}
+/* الشريط العلوي الرفيع للصفحات الداخلية — ثابت ضمن الصفحة */
+.subHdr{position:sticky;top:0;z-index:30;background:rgba(5,10,20,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:10px}
+.subHdr .tt{font-size:14px;font-weight:800;flex:1;min-width:0}
+.subHdr .tt span{color:var(--cyan)}
+.bkBtn{width:32px;height:32px;border-radius:10px;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--txt);flex-shrink:0}
+.bkBtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* تصغير نصوص الصفحات الداخلية لتبدو ضمن صفحة الموقع */
+#upView .row .nm,#dtView .row .nm{font-size:12.5px}
+#upView .row .sb,#dtView .row .sb{font-size:10.5px}
+#upView .secT,#dtView .secT{font-size:13px}
+#upView .kv,#dtView .kv{font-size:12.5px;padding:9px 2px}
+#upView .kv .k,#dtView .kv .k{font-size:11.5px}
+#upView .fLb,#dtView .fLb{font-size:11px}
+#upView .stat .vl,#dtView .stat .vl{font-size:17px}
+/* صفحة تفاصيل الطلبات — ضمن الموقع وليست منبثقة */
+#dtView{position:fixed;top:0;right:0;left:0;bottom:calc(74px + env(safe-area-inset-bottom));z-index:901;background:radial-gradient(ellipse 140% 50% at 50% -5%,#123a75 0%,#071e4d 40%,#02081a 100%),var(--bg1);overflow-y:auto;font-size:13.5px;animation:upIn .28s cubic-bezier(.2,.9,.3,1)}
+#dtView .dtWrap{max-width:480px;margin:0 auto;min-height:100%;padding-bottom:calc(20px + env(safe-area-inset-bottom));background:rgba(5,10,20,.35)}
+/* بطاقة طلب التوثيق — مربعة ومعلومات متناسقة الحجم */
+.kycCard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 14px;margin-bottom:12px}
+.kycImgs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.kycImgs .kimg{background:var(--card2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kycImgs .kimg .t{font-size:10.5px;color:var(--sub);text-align:center;padding:7px 4px;font-weight:700}
+.kycImgs .kimg img{width:100%;height:130px;object-fit:cover;display:block;cursor:zoom-in}
+/* صفحة الدعم — قائمة الحسابات بنمط واتساب */
+.supRow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:9px;display:flex;align-items:center;gap:11px}
+.supRow .av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--acc2),#0a2a5e);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#cfe4ff;flex-shrink:0}
+.supRow .inf{flex:1;min-width:0;cursor:pointer}
+.supRow .nm{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.supRow .sb{font-size:10.5px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.supRow .tm{font-size:9px;color:var(--sub);flex-shrink:0}
+.siteBadge{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;padding:2px 7px;border-radius:20px;background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.42);color:var(--cyan);font-size:9px;font-weight:800;vertical-align:middle}
+.siteBadge svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.4}
+.unB{background:var(--ok);color:#04140a;font-size:9.5px;font-weight:800;min-width:17px;height:17px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;margin-top:4px}
+/* صفحة المحادثة — بتصميم واتساب */
+#chatView{position:fixed;top:0;right:0;left:0;bottom:calc(74px + env(safe-area-inset-bottom));z-index:902;background:#0b1526;font-size:13.5px;animation:upIn .28s cubic-bezier(.2,.9,.3,1)}
+#chatView .chWrap{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:radial-gradient(ellipse 140% 50% at 50% -5%,#123a75 0%,#071e4d 40%,#02081a 100%),var(--bg1)}
+#chatBody{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+.bub{max-width:82%;padding:9px 13px;border-radius:15px;font-size:13px;line-height:1.65;word-break:break-word;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.bub.adm{align-self:flex-start;background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff;border-bottom-left-radius:4px}
+.bub.usr{align-self:flex-end;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-bottom-right-radius:4px}
+.bub .bt{display:block;font-size:9px;opacity:.65;margin-top:3px;direction:ltr;text-align:left}
+.bub img{max-width:180px;border-radius:10px;display:block;cursor:zoom-in;margin-bottom:4px}
+#chatIn{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:rgba(5,10,20,.94)}
+#chatIn input{flex:1;border-radius:999px;padding:11px 15px;font-size:13px}
+#chatIn .snd{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--acc2),var(--acc));display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#chatIn .snd svg{width:18px;height:18px;fill:#fff}
+
+/* ===== requested visual icons / status chips ===== */
+.assetIcon{width:42px;height:42px;object-fit:contain;display:block;flex-shrink:0}
+.moreIcon{width:40px;height:40px;object-fit:contain;display:block;flex-shrink:0}
+.tradeIcon{width:42px;height:42px;object-fit:contain;display:block;flex-shrink:0}
+.reqStatus{font-size:10px;font-weight:800;padding:5px 9px;border-radius:8px;border:2px solid;white-space:nowrap;box-shadow:0 0 12px currentColor}
+.reqStatus.success{color:#ff6fae;background:rgba(255,76,145,.14);border-color:#ff5fa5}
+.reqStatus.failed{color:#ff4545;background:rgba(239,68,68,.14);border-color:#ff3f3f}
+.msgActions{display:flex;gap:5px;justify-content:flex-start;margin-top:6px}
+.msgActions button{font-size:9px;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.22);color:#fff;border:1px solid rgba(255,255,255,.16)}
+.bub.adm .msgActions{justify-content:flex-start}
+.bub.usr .msgActions{justify-content:flex-end}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginWrap">
+  <div class="lgCard">
+    <div class="lgLogo"><div class="t1">CREFTEX</div><div class="t2">ADMIN CONTROL PANEL</div></div>
+    <div class="lgTitle">لوحة تحكم الإدارة</div>
+    <div class="lgSub">منطقة محظورة — الدخول للمشرفين فقط</div>
+    <input type="email" id="admEmail" autocomplete="username" placeholder="بريد حساب المشرف">
+    <input type="password" id="admPw" autocomplete="current-password" placeholder="كلمة مرور الإدارة" style="text-align:center;letter-spacing:3px;font-size:17px">
+    <button class="lgBtn" onclick="doLogin()">دخول لوحة التحكم</button>
+    <div class="lgErr" id="lgErr"></div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="hidden">
+  <div class="topbar">
+    <div class="tt">لوحة <span>الإدارة</span></div>
+    <div style="display:flex;gap:8px">
+      <button class="iconBtn" onclick="refreshAll()" title="تحديث"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-2.6-6.4M21 3v6h-6"/></svg></button>
+      <button class="iconBtn" onclick="logout()" title="خروج"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+    </div>
+  </div>
+
+  <div id="liveStatus" class="fLb" role="status" style="padding:0 14px"></div>
+  <!-- DASHBOARD -->
+  <div class="page" id="pg-dash">
+    <div class="hero">
+      <div class="h1">إجمالي أرصدة المستخدمين</div>
+      <div class="h2" id="stBalance">0.00 <small>USDT</small></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="lb"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>إجمالي المستخدمين</div><div class="vl" id="stUsers">0</div></div>
+      <div class="stat"><div class="lb"><svg viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>إجمالي الإيداعات</div><div class="vl" id="stDep">0</div></div>
+      <div class="stat"><div class="lb"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10"/></svg>إجمالي السحوبات</div><div class="vl" id="stWd">0</div></div>
+      <div class="stat"><div class="lb"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>طلبات معلقة</div><div class="vl" id="stPend" style="color:var(--warn)">0</div></div>
+    </div>
+    <div class="secT">أحدث المستخدمين <span class="more" onclick="go('users')">عرض الكل ←</span></div>
+    <div id="dashUsers"></div>
+    <div class="secT">أحدث الطلبات المعلقة</div>
+    <div id="dashPend"></div>
+  </div>
+
+  <!-- USERS -->
+  <div class="page hidden" id="pg-users">
+    <div class="srch"><input id="uSearch" placeholder="بحث بالبريد أو UID أو الاسم..."><button onclick="renderUsers()">بحث</button></div>
+    <div class="fltRow">
+      <button class="flt on" data-f="all" onclick="setFlt(this,'users')">الكل</button>
+      <button class="flt" data-f="banned" onclick="setFlt(this,'users')">محظور</button>
+      <button class="flt" data-f="kyc" onclick="setFlt(this,'users')">موثق KYC</button>
+      <button class="flt" data-f="rich" onclick="setFlt(this,'users')">أعلى رصيد</button>
+    </div>
+    <div id="usersList"></div>
+  </div>
+
+  <!-- DEPOSITS -->
+  <div class="page hidden" id="pg-dep">
+    <div class="fltRow">
+      <button class="flt on" data-f="pending" onclick="setFlt(this,'dep')">معلق</button>
+      <button class="flt" data-f="approved" onclick="setFlt(this,'dep')">مقبول</button>
+      <button class="flt" data-f="rejected" onclick="setFlt(this,'dep')">مرفوض</button>
+      <button class="flt" data-f="all" onclick="setFlt(this,'dep')">الكل</button>
+    </div>
+    <div class="setRow" id="depositAccess">
+      <div class="t">طلبات تأكيد الإيداع</div>
+      <div class="fLb" id="depositAccessStatus" role="status">تظهر الطلبات هنا بعد تسجيل دخول المشرف.</div>
+    </div>
+    <div id="depList"></div>
+  </div>
+
+  <!-- COPY SIGNAL CODES -->
+  <div class="page hidden" id="pg-codes">
+    <div class="setRow">
+      <div class="t">🎯 إدارة رموز إشارات نسخ التداول</div>
+      <div class="sb" style="margin:4px 0 10px">أنشئ رمزاً جديداً ليستخدمه المستخدم مرة واحدة فقط في حسابه، بحد أقصى 3 إشارات يومياً.</div>
+      <div class="fLb">رمز الإشارة</div>
+      <input id="signalCodeInput" placeholder="مثال: SIGNAL2026" maxlength="40" style="text-transform:uppercase">
+      <div class="fLb">النسبة الثابتة حسب الرصيد</div>
+      <div class="sb">رصيد 200$ إلى أقل من 500$: <b>1.161944%</b> لكل إشارة. رصيد 500$ فأكثر: <b>1.552251%</b> لكل إشارة. يجب استخدام 3 إشارات يومياً.</div>
+      <div class="btnRow"><button class="btn" style="width:100%" onclick="createSignalCode()">إنشاء الرمز وحفظه</button></div>
+    </div>
+    <div class="secT">الرموز المنشأة</div>
+    <div id="signalCodesList"><div class="ldC"><div class="spin"></div></div></div>
+  </div>
+
+  <!-- WITHDRAWALS -->
+  <div class="page hidden" id="pg-wd">
+    <div class="fltRow">
+      <button class="flt on" data-f="pending" onclick="setFlt(this,'wd')">معلق</button>
+      <button class="flt" data-f="approved" onclick="setFlt(this,'wd')">مقبول</button>
+      <button class="flt" data-f="rejected" onclick="setFlt(this,'wd')">مرفوض</button>
+      <button class="flt" data-f="all" onclick="setFlt(this,'wd')">الكل</button>
+    </div>
+    <div id="wdList"></div>
+  </div>
+
+  <!-- KYC -->
+  <div class="page hidden" id="pg-kyc">
+    <div class="fltRow">
+      <button class="flt on" data-f="pending" onclick="setFlt(this,'kyc')">قيد المراجعة</button>
+      <button class="flt" data-f="approved" onclick="setFlt(this,'kyc')">موثق</button>
+      <button class="flt" data-f="rejected" onclick="setFlt(this,'kyc')">مرفوض</button>
+      <button class="flt" data-f="all" onclick="setFlt(this,'kyc')">الكل</button>
+    </div>
+    <div id="kycList"></div>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div class="page hidden" id="pg-ntf">
+    <div class="setRow">
+      <div class="t">📢 إرسال إشعار جماعي لكل المستخدمين</div>
+      <div class="fLb">عنوان الإشعار</div>
+      <input id="ntfTitle" placeholder="مثال: صيانة مجدولة">
+      <div class="fLb">نص الإشعار</div>
+      <textarea id="ntfBody" placeholder="اكتب محتوى الإشعار هنا..."></textarea>
+      <div class="btnRow"><button class="btn" style="width:100%" onclick="sendBroadcast()">إرسال للجميع</button></div>
+    </div>
+    <div class="setRow">
+      <div class="t">👤 إرسال إشعار لمستخدم محدد</div>
+      <div class="fLb">UID المستخدم</div>
+      <input id="ntfUid" placeholder="user uid">
+      <div class="fLb">نص الإشعار</div>
+      <textarea id="ntfBodyOne" placeholder="نص الإشعار..."></textarea>
+      <div class="btnRow"><button class="btn ghost" style="width:100%" onclick="sendToOne()">إرسال للمستخدم</button></div>
+    </div>
+    <div class="secT">الإشعارات المرسلة</div>
+    <div id="ntfList"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page hidden" id="pg-set">
+    <div class="setRow">
+      <div class="t">💳 عناوين محفظة الإيداع</div><div class="sb" style="margin:4px 0 10px">تُحفظ عناوين الشحن في المسار الذي تقرؤه صفحة الشحن. Polygon يبقى للإصدارات القديمة فقط.</div>
+      <div class="fLb">TRC20</div>
+      <input id="setAddrTrc" placeholder="TRC20 address">
+      <div class="fLb">ERC20</div>
+      <input id="setAddrErc" placeholder="ERC20 address">
+      <div class="fLb">POLYGON</div>
+      <input id="setAddrPoly" placeholder="POLYGON address">
+      <div class="fLb">BTC</div><input id="setAddrBtc" placeholder="BTC address">
+      <div class="fLb">USDC / ERC20</div><input id="setAddrUsdc" placeholder="USDC address">
+      <div class="fLb">ETH / ERC20</div><input id="setAddrEth" placeholder="ETH address">
+      <div class="btnRow"><button class="btn sm" onclick="saveAddr()">حفظ العناوين</button></div>
+    </div>
+    <div class="setRow">
+      <div class="t">📣 شريط الإعلانات داخل التطبيق</div>
+      <textarea id="setAnnounce" placeholder="نص الإعلان المتحرك..."></textarea>
+      <div class="btnRow"><button class="btn sm" onclick="saveSettings()">حفظ</button></div>
+    </div>
+    <div class="setRow">
+      <div class="t">⚙️ حدود التشغيل</div>
+      <div class="fLb">الحد الأدنى للسحب (USDT)</div>
+      <input id="setMinWd" inputmode="decimal" placeholder="10">
+      <div class="fLb">الحد الأدنى للإيداع (USDT)</div>
+      <input id="setMinDep" value="100" readonly>
+      <div class="btnRow"><button class="btn sm" onclick="saveSettings()">حفظ</button></div>
+    </div>
+    <div class="setRow">
+      <div class="t">🛠 حالة الموقع</div>
+      <div class="sb">الصيانة والإعلانات والحد الأدنى هنا تُحفظ في Firebase؛ واجهات المنصة المرفقة لا تطبّق هذه القيم تلقائياً.</div>
+      <div class="fltRow" style="margin:0">
+        <button class="flt" id="mntOff" onclick="setMaint(false)">✅ يعمل</button>
+        <button class="flt" id="mntOn" onclick="setMaint(true)">🔒 وضع الصيانة</button>
+      </div>
+    </div>
+    <div class="secT">سجل عمليات الإدارة</div>
+    <div id="logList"></div>
+  </div>
+
+  <!-- SUPPORT — دردشات الدعم -->
+  <div class="page hidden" id="pg-sup">
+    <div class="secT" style="margin-top:2px">دردشات دعم المستخدمين <span class="more" onclick="loadSupport(true)">تحديث ⟳</span></div>
+    <div id="siteSupport" class="hidden" aria-hidden="true"><span id="siteSupportCount"></span><div id="siteSupportMsgs"></div></div>
+    <div id="supList"><div class="ldC"><div class="spin"></div></div></div>
+  </div>
+
+  <!-- bottom nav -->
+  <div class="bnav">
+    <button id="nb-dash" class="on" onclick="go('dash')"><span class="nic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>الرئيسية</button>
+    <button id="nb-sup" onclick="go('sup')"><span class="nic"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.4 8.4 0 013.8-.9h.5a8.5 8.5 0 018 8v.5z"/></svg></span>الدعم<span class="bdg hidden" id="bdgSup">0</span></button>
+    <button id="nb-dep" onclick="go('dep')"><span class="nic"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>الإيداعات<span class="bdg hidden" id="bdgDep">0</span></button>
+    <button id="nb-wd" onclick="go('wd')"><span class="nic"><svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></span>السحوبات<span class="bdg hidden" id="bdgWd">0</span></button>
+    <button id="nb-kyc" onclick="go('kyc')"><span class="nic"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>التوثيق<span class="bdg hidden" id="bdgKyc">0</span></button>
+    <button id="nb-more" onclick="openMore()"><span class="nic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="12" r="1.6"/></svg></span>المزيد</button>
+  </div>
+</div>
+
+<!-- ============ صفحة فحص المستخدم — صفحة كاملة تغطي الشاشة كلها (ليست منبثقة) ============ -->
+<div id="upView" class="hidden">
+  <div class="upWrap">
+    <div class="subHdr">
+      <button class="bkBtn" onclick="closeProfile()" title="عودة"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button>
+      <div class="tt">فحص <span>المستخدم</span></div>
+      <button class="bkBtn" onclick="reloadProfile()" title="تحديث بيانات المستخدم"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-2.6-6.4M21 3v6h-6"/></svg></button>
+    </div>
+    <div id="upBody" class="page"></div>
+  </div>
+</div>
+
+<!-- ============ صفحة تفاصيل الطلبات (إيداع / سحب / توثيق) — صفحة ضمن الموقع وليست منبثقة ============ -->
+<div id="dtView" class="hidden">
+  <div class="dtWrap">
+    <div class="subHdr">
+      <button class="bkBtn" onclick="closeDt()" title="عودة"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button>
+      <div class="tt" id="dtTitle">تفاصيل الطلب</div>
+    </div>
+    <div id="dtBody" class="page"></div>
+  </div>
+</div>
+
+<!-- ============ صفحة محادثة الدعم — صفحة ضمن الموقع بتصميم واتساب ============ -->
+<div id="chatView" class="hidden">
+  <div class="chWrap">
+    <div class="subHdr">
+      <button class="bkBtn" onclick="closeChat()" title="عودة"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button>
+      <div class="tt" id="chatTitle" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">محادثة الدعم</div>
+      <button class="btn sm bad" id="chatBanBtn" onclick="chatBanToggle()">حظر</button>
+    </div>
+    <div id="chatBody"></div>
+    <div id="chatIn">
+      <input id="chatTxt" placeholder="اكتب رد الدعم هنا..." onkeydown="if(event.key==='Enter')sendAdminMsg()">
+      <button class="snd" onclick="sendAdminMsg()"><svg viewBox="0 0 24 24"><path d="M21 11.5 3 3l4.5 18 5-7.5L21 11.5z"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div id="modal"></div>
+<div id="toast"></div>
+<div id="imgViewer" class="hidden" onclick="closeImgViewer()"><button class="ivx">✕</button><img id="imgViewerImg" src="" alt=""></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+import {getFirestore,collection,collectionGroup,doc,writeBatch,getDocs,getDoc,setDoc,addDoc,updateDoc,deleteDoc,query,orderBy,limit,where,serverTimestamp,increment,onSnapshot,runTransaction,arrayUnion} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+
+import {getAuth,setPersistence,browserSessionPersistence,signInWithEmailAndPassword,signOut,onIdTokenChanged} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+/* ===== Firebase — نفس مشروع الموقع ===== */
+const firebaseConfig={
+  apiKey:"AIzaSyBvzfJOOjRFZnTgTUrwEZQPr8Ba7zKKlNg",
+  authDomain:"hhhxh-5ebe4.firebaseapp.com",
+  projectId:"hhhxh-5ebe4",
+  storageBucket:"hhhxh-5ebe4.firebasestorage.app",
+  messagingSenderId:"79243000696",
+  appId:"1:79243000696:web:ee0fb2d2ccce791954e68d"
+};
+const app=initializeApp(firebaseConfig,"admin-panel");
+const db=getFirestore(app);
+
+const auth=getAuth(app);
+const authReady=setPersistence(auth,browserSessionPersistence).then(()=>true,()=>false);
+let adminSession=null;
+window.doLogin=async function(){
+  const email=$('admEmail').value.trim(),pw=$('admPw').value;
+  if(!email||!pw){$('lgErr').textContent='أدخل بريد المشرف وكلمة المرور.';return;}
+  $('lgErr').textContent='جارٍ التحقق من الحساب…';
+  try{if(!await authReady)throw new Error();await signInWithEmailAndPassword(auth,email,pw);}
+  catch(e){$('lgErr').textContent='تعذّر تسجيل الدخول. تحقق من الحساب والاتصال.';}
+  finally{$('admPw').value='';}
+};
+document.getElementById('admPw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+window.logout=async function(){
+  closeAdmin();
+  try{await signOut(auth);location.reload();}catch(e){$('lgErr').textContent='تعذّر إنهاء الجلسة؛ أعد المحاولة.';}
+};
+/* ===== helpers ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const js=s=>String(s??'').replace(/[^a-zA-Z0-9_@.:-]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+const fmt=n=>{n=Number(n)||0;return n.toLocaleString('en-US',{maximumFractionDigits:2})};
+const fmtD=ts=>{try{const d=ts&&ts.toDate?ts.toDate():new Date(ts);if(!Number.isFinite(d.getTime()))return '—';return d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
+const fmtD2=ts=>{try{const d=ts&&ts.toDate?ts.toDate():new Date(ts);const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}catch(e){return''}};
+window.toast=function(msg,ok){
+  const t=$('toast');t.textContent=msg;t.className='show '+(ok===true?'ok':ok===false?'bad':'');
+  setTimeout(()=>t.className='',2600);
+};
+window.openModal=function(html){$('modal').innerHTML='<div class="mBk" onclick="if(event.target===this)closeModal()"><div class="mSh">'+html+'</div></div>'};
+window.closeModal=function(){$('modal').innerHTML=''};
+const emptyBox=t=>'<div class="empty"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>'+esc(t)+'</div>';
+const ldBox='<div class="ldC"><div class="spin"></div></div>';
+window.openImgViewer=function(src){$('imgViewerImg').src=src;$('imgViewer').classList.remove('hidden')};
+window.closeImgViewer=function(){$('imgViewer').classList.add('hidden');$('imgViewerImg').src=''};
+
+/* ===== state ===== */
+let USERS=[],KYC={},DEPS=[],WDS=[],NTFS=[],LOGS=[],SETTINGS={},ADDRS={};
+let CONF_DEPS=[], RECH=[], LEGACY_KYC=[], VERIFY=[], CODES=[], LINKS=[], SUPPORT=[];
+const confirmedDepositRows=()=>[...DEPS,...CONF_DEPS,...RECH];
+// النسخة الموجودة في records مخصصة لسجل الأصول؛ لا تُحسب مرة أخرى في الإدارة.
+const withoutMirroredDeposit=r=>!confirmedDepositRows().some(d=>d.uid===r.uid&&((r.depositRequestId&&d.id==='confirm:'+r.depositRequestId)||(r.adminDepositId&&d.id===r.adminDepositId)));
+let fltUsers='all',fltDep='pending',fltWd='pending',fltKyc='pending';
+
+/* ===== navigation ===== */
+const PAGES=['dash','users','dep','wd','kyc','ntf','set','sup','codes'];
+window.go=function(p){
+  $('upView').classList.add('hidden');
+  $('dtView').classList.add('hidden');
+  $('chatView').classList.add('hidden');
+  closeModal();
+  PAGES.forEach(x=>{
+    const el=$('pg-'+x);
+    if(el)el.classList.add('hidden');
+  });
+  const target=$('pg-'+p);
+  if(target)target.classList.remove('hidden');
+  document.querySelectorAll('.bnav button').forEach(b=>b.classList.remove('on'));
+  const map={dash:'nb-dash',users:'nb-users',dep:'nb-dep',wd:'nb-wd',kyc:'nb-kyc',sup:'nb-sup'};
+  if(p==='sup'){loadSupport();}
+  if(p==='codes')loadSignalCodes();
+  if(map[p])$(map[p]).classList.add('on');
+  window.scrollTo(0,0);
+};
+window.openMore=function(){
+  openModal(
+    '<div class="mT">المزيد <button class="x" onclick="closeModal()">✕</button></div>'+
+    '<div class="row" onclick="closeModal();go(\'users\')"><img class="moreIcon" src="https://i.ibb.co/C5MQbT8n/IMG.png" alt="المستخدمون"><div class="inf"><div class="nm">المستخدمون</div><div class="sb">إدارة وفحص حسابات المستخدمين</div></div></div>'+
+    '<div class="row" onclick="closeModal();go(\'ntf\')"><img class="moreIcon" src="https://i.ibb.co/HDvYqCDq/IMG.png" alt="الإشعارات"><div class="inf"><div class="nm">الإشعارات</div><div class="sb">إرسال إشعارات للمستخدمين</div></div></div>'+
+    '<div class="row" onclick="closeModal();go(\'codes\')"><img class="moreIcon" src="https://i.ibb.co/C5MQbT8n/IMG.png" alt="رموز الإشارات"><div class="inf"><div class="nm">رموز إشارات النسخ</div><div class="sb">إنشاء الرموز وتفعيلها وتعطيلها</div></div></div>'+
+    '<div class="row" onclick="closeModal();go(\'set\')"><img class="moreIcon" src="https://i.ibb.co/VcN4Xxv7/IMG.png" alt="الإعدادات والسجل"><div class="inf"><div class="nm">الإعدادات والسجل</div><div class="sb">عناوين الإيداع، الإعلانات، وضع الصيانة</div></div></div>'+
+    '<div class="row" onclick="logout()"><img class="moreIcon" src="https://i.ibb.co/Ng08wtgD/IMG.png" alt="تسجيل الخروج"><div class="inf"><div class="nm">تسجيل الخروج</div><div class="sb">إنهاء جلسة الإدارة</div></div></div>'
+  );
+};
+/* ===== إدارة رموز إشارات النسخ — داخل لوحة الإدارة نفسها ===== */
+window.loadSignalCodes=function(){
+  const el=$('signalCodesList'); if(!el)return;
+  try{
+    if(!CODES.length){el.innerHTML=emptyBox('لا توجد رموز إشارات بعد');return;}
+    const rows=[...CODES].sort((a,b)=>a.id.localeCompare(b.id));
+    el.innerHTML=rows.map(c=>'<div class="setRow" style="display:flex;align-items:center;justify-content:space-between;gap:10px">'
+      +'<div style="min-width:0"><div class="t">'+esc(c.id)+'</div><div class="sb">200$–499$: '+'1.161944'+'% · 500$+: '+'1.552251'+'% لكل إشارة</div><div class="sb">'+(c.active===false?'معطّل':'مفعّل')+'</div></div>'
+      +'<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">'
+      +'<button class="btn sm '+(c.active===false?'ok':'ghost')+' sigToggle" data-code="'+esc(c.id)+'" data-active="'+(c.active===false?'1':'0')+'">'+(c.active===false?'تفعيل':'تعطيل')+'</button>'
+      +'<button class="btn sm bad sigDelete" data-code="'+esc(c.id)+'">حذف</button></div></div>').join('');
+    el.querySelectorAll('.sigToggle').forEach(b=>b.onclick=()=>toggleSignalCode(b.dataset.code,b.dataset.active==='1'));
+    el.querySelectorAll('.sigDelete').forEach(b=>b.onclick=()=>deleteSignalCode(b.dataset.code));
+  }catch(e){el.innerHTML=emptyBox('تعذّر تحميل الرموز. تحقق من صلاحيات Firestore.');}
+};
+window.createSignalCode=async function(){
+  const input=$('signalCodeInput'); const code=(input.value||'').trim().toUpperCase();
+  if(!/^[A-Z0-9_-]{3,40}$/.test(code))return toast('اكتب رمزاً من 3 إلى 40 حرفاً أو رقماً',false);
+  try{
+    const ref=doc(db,'codess',code);
+    await runTransaction(db,async tx=>{if((await tx.get(ref)).exists())throw new Error('exists');tx.set(ref,{active:true,rate200PerSignal:1.161944,rate500PerSignal:1.552251,createdAt:serverTimestamp()});});
+    input.value=''; await log('إنشاء رمز إشارة <b>'+esc(code)+'</b>'); await loadSignalCodes(); toast('تم إنشاء الرمز ✓',true);
+  }catch(e){toast(e.message==='exists'?'هذا الرمز موجود مسبقاً':'فشل إنشاء الرمز. تحقق من صلاحيات Firestore.',false);}
+};
+window.toggleSignalCode=async function(code,active){
+  try{await updateDoc(doc(db,'codess',code),{active:!!active});await log((active?'تفعيل':'تعطيل')+' رمز إشارة <b>'+esc(code)+'</b>');await loadSignalCodes();toast('تم تحديث حالة الرمز',true);}
+  catch(e){toast('تعذّر تحديث الرمز',false);}
+};
+window.deleteSignalCode=async function(code){
+  if(!confirm('حذف الرمز '+code+'؟ لن يتمكن المستخدمون من استخدامه بعد الحذف.'))return;
+  try{await deleteDoc(doc(db,'codess',code));await log('حذف رمز إشارة <b>'+esc(code)+'</b>');await loadSignalCodes();toast('تم حذف الرمز',true);}
+  catch(e){toast('تعذّر حذف الرمز',false);}
+};
+
+window.setFlt=function(el,type){
+  el.parentElement.querySelectorAll('.flt').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  const f=el.getAttribute('data-f');
+  if(type==='users'){fltUsers=f;renderUsers()}
+  if(type==='dep'){fltDep=f;renderDeps()}
+  if(type==='wd'){fltWd=f;renderWds()}
+  if(type==='kyc'){fltKyc=f;renderKyc()}
+};
+
+/* ================= DATA LOAD =================
+   بنية القاعدة الفعلية (من ملفات الموقع):
+   - users/{uid}        : مستند المستخدم الرئيسي (email,name,balance,inviteCode,usedInviteCode,records[],payPassword,...)
+   - users/{email}      : مستند مرادف بالبريد (يُدمج مع صاحب الـ UID ولا يظهر كمستخدم مستقل)
+   - kyc/{uid}          : مجموعة التوثيق المنفصلة {name,idNumber,docType,frontImg,backImg,status,submittedAt}
+   - users/{uid}/team   + users/{uid}/referrals + referrals(referrer==uid) + users(referrer/usedInviteCode)
+   - inviteCodes/{code} : أكواد الدعوة
+   - addr/addr          : عناوين الإيداع {addr:TRC20,ERC20,POLYGON}
+   - deposits,withdrawals : مجموعات عامة (إن وُجدت) + records[] داخل كل مستخدم
+=================================================== */
+async function loadCol(name){
+  try{
+    const s=await getDocs(collection(db,name));
+    return s.docs.map(d=>({id:d.id,...d.data()}));
+  }catch(e){return[]}
+}
+/* دمج مستندات users/{email} المرادفة داخل مستخدم الـ UID الحقيقي وإسقاطها من القائمة */
+function normalizeUsers(raw){
+  const byUid=Object.create(null),emails=Object.create(null);
+  raw.forEach(u=>{if(u.email)emails[u.email]=u});
+  const out=[];
+  raw.forEach(u=>{
+    const isEmailDoc=u.id&&u.id.includes('@');
+    if(!isEmailDoc){byUid[u.id]=u;out.push(u)}
+  });
+  raw.forEach(u=>{
+    const isEmailDoc=u.id&&u.id.includes('@');
+    if(isEmailDoc){
+      const host=u.uid&&byUid[u.uid]?byUid[u.uid]:(u.email&&emails[u.email]&&byUid[emails[u.email].uid]?byUid[emails[u.email].uid]:null);
+      if(host){ // دمج الحقول الناقصة فقط دون الكتابة فوق بيانات المستند الرئيسي
+        ['balance','inviteCode','usedInviteCode','kycStatus','records','payPassword','name','createdAt','banned','referrer'].forEach(k=>{
+          if((host[k]===undefined||host[k]===null||host[k]==='')&&u[k]!==undefined)host[k]=u[k];
+        });
+      }else if(u.uid&&!byUid[u.uid]){ /* مستند بريد يتيم — يُعرض بحسابه */
+        out.push(u);
+      }
+    }
+  });
+  return out;
+}
+const liveStops=[], liveStates=new Map();
+let liveEpoch=0, paintId=0;
+const snapshots=s=>s.docs.map(d=>({...d.data(),id:d.id}));
+const kycMap=(rows,source)=>rows.map(k=>({...k,uid:k.id,_source:source,_rawStatus:k.status,status:k.status==='verified'?'approved':(k.status||'pending'),submittedAt:k.submittedAt||k.createdAt,frontImg:source==='verifications'?verifyImage(k.frontBase64):k.frontImg,backImg:source==='verifications'?verifyImage(k.backBase64):k.backImg}));
+function verifyImage(x){return typeof x==='string'&&/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(x)?x:'';}
+function rebuildKyc(){KYC=Object.assign(Object.create(null),Object.fromEntries([...LEGACY_KYC,...VERIFY].map(k=>[k.id,k])));}
+function liveBanner(){
+  const rows=[...liveStates];
+  const errors=rows.filter(([,v])=>v==='error').map(([k])=>k);
+  const waits=rows.filter(([,v])=>v==='wait'||v==='cache').map(([k])=>k);
+  $('liveStatus').textContent=errors.length?'تعذّر الاتصال أو رُفضت الصلاحية: '+errors.join('، '):waits.length?'بانتظار بيانات Firebase: '+waits.join('، '):'متصل بـ Firebase — تحديث تلقائي';
+  $('depositAccessStatus').textContent=rows.some(([k,v])=>/الإيداع|الشحن/.test(k)&&v==='error')?'بعض مصادر طلبات الإيداع غير متاحة؛ راجع حالة الاتصال والصلاحيات.':'تُعرض طلبات الشحن والإيداع من مصادرها المتاحة تلقائياً.';
+}
+function stopLive(){liveEpoch++;liveStops.splice(0).forEach(fn=>fn());liveStates.clear();if(paintId)cancelAnimationFrame(paintId);paintId=0;}
+function watch(label,ref,apply,onError){
+  const epoch=liveEpoch;let lastServer=false,loaded=false;
+  liveStates.set(label,'wait');
+  liveStops.push(onSnapshot(ref,{includeMetadataChanges:true},snap=>{
+    if(epoch!==liveEpoch||!adminSession)return;
+    const state=snap.metadata.fromCache?'cache':'ready';
+    liveStates.set(label,state);liveBanner();
+    if(snap.metadata.fromCache){lastServer=false;return;}if(snap.metadata.hasPendingWrites){lastServer=false;return;}
+    if(!loaded||!lastServer||!snap.docChanges||snap.docChanges().length){apply(snap);schedulePaint();}
+    loaded=true;lastServer=true;
+  },()=>{if(epoch!==liveEpoch)return;liveStates.set(label,'error');liveBanner();if(onError)onError();}));
+}
+function schedulePaint(){
+  if(paintId)return;
+  paintId=requestAnimationFrame(()=>{
+    paintId=0;if(!adminSession)return;
+    renderDash();renderUsers();renderDeps();renderWds();renderKyc();renderNtfs();renderLogs();updateBadges();loadSignalCodes();
+    loadSupport();
+    if(curChatUid&&!$('chatView').classList.contains('hidden')){setChatBan(userOf(curChatUid));loadChatMsgs(curChatUid);}
+    if(curProfile&&!$('upView').classList.contains('hidden')&&!$('upBody').contains(document.activeElement)){
+      const fresh=USERS.find(u=>u.id===curProfile.id);if(fresh){curProfile=fresh;renderProfile();}
+    }
+  });
+}
+window.refreshAll=function(){
+  if(!adminSession)return;
+  stopLive();
+  const col=(label,name,fn)=>watch(label,collection(db,name),snap=>fn(snapshots(snap)));
+  col('المستخدمون','users',v=>USERS=normalizeUsers(v));
+  col('الشحن','recharge_requests',v=>RECH=v.map(d=>({...d,reportedAmount:d.amount,amount:d.creditedUSDT??d.amount,id:'recharge:'+d.id,requestId:d.id,source:'recharge_requests',isConfirmation:true,type:'deposit'})));
+  col('الإيداع السابق','deposits',v=>DEPS=v.map(d=>({...d,reportedAmount:d.amount,amount:d.creditedUSDT??d.amount,source:'deposits',type:'deposit'})));
+  col('تأكيدات الإيداع','deposit_requests',v=>CONF_DEPS=v.map(d=>({...d,reportedAmount:d.amount,amount:d.creditedUSDT??d.amount,id:'confirm:'+d.id,requestId:d.id,source:'deposit_requests',isConfirmation:true,type:'deposit'})));
+  col('السحب','withdrawals',v=>WDS=v);
+  col('التوثيق','verifications',v=>{VERIFY=kycMap(v,'verifications');rebuildKyc();});
+  col('التوثيق السابق','kyc',v=>{LEGACY_KYC=kycMap(v,'kyc');rebuildKyc();});
+  col('الإشعارات','notifications',v=>NTFS=v);
+  watch('سجل الإدارة',query(collection(db,'admin_logs'),orderBy('createdAt','desc'),limit(40)),s=>LOGS=snapshots(s));
+  col('رموز التداول','codess',v=>CODES=v);
+  col('الإحالات','fxReferralLinks',v=>LINKS=v);
+  watch('الدعم',collectionGroup(db,'support'),s=>{SUPPORT=s.docs.filter(d=>d.ref.path.split('/').length===4&&d.ref.path.startsWith('users/')).map(d=>({...d.data(),id:d.id,owner:d.ref.parent.parent.id}));});
+  startSiteSupport();
+  watch('الإعدادات',doc(db,'settings','config'),s=>{SETTINGS=s.data()||{};fillSettings();});
+  watch('عناوين الإيداع',doc(db,'addr','addr'),s=>{ADDRS=s.data()||{};fillSettings();});
+  watch('عناوين الشحن',doc(db,'settings','depositAddresses'),s=>{PLATFORM_ADDR=s.data()||{};fillSettings();});
+  liveBanner();
+};
+
+function userOf(uid){return USERS.find(u=>u.id===uid||u.uid===uid)||{}}
+function num(u,k){return Number(u[k]||u[k==='balance'?'walletBalance':k]||0)}
+/* حالة التوثيق الحقيقية: مجموعة kyc أولاً ثم حقول المستخدم */
+function kycStatusOf(u){
+  const k=KYC[u.id];
+  if(k&&k.status)return k.status;
+  return u.kycStatus||u.kyc?.st||'';
+}
+/* سجلات المستخدم من records[] داخل مستنده (مصدر التطبيق الفعلي) */
+function recsOf(u){
+  const a=Array.isArray(u.records)?u.records:[];
+  return a.map((r,i)=>({...r,_i:i,uid:u.id}));
+}
+function allRecs(type){
+  const out=[];
+  USERS.forEach(u=>recsOf(u).forEach(r=>{
+    const t=String(r.type||'');
+    if(type==='dep'&&(t==='deposit'||t==='dep')&&withoutMirroredDeposit(r))out.push(r);
+    if(type==='wd'&&(t==='withdraw'||t==='wd'))out.push(r);
+  }));
+  return out;
+}
+function recSt(r){return r.status||r.st||'pending'}
+function recId(r){return (r.uid||'')+':'+r._i}
+
+/* ================= DASHBOARD ================= */
+function renderDash(){
+  $('stUsers').textContent=fmt(USERS.length);
+  $('stBalance').innerHTML=fmt(USERS.reduce((s,u)=>s+num(u,'balance'),0))+' <small>USDT</small>';
+  const deps=[...confirmedDepositRows(),...allRecs('dep')];
+  const wds=[...WDS,...allRecs('wd')];
+  $('stDep').innerHTML=fmt(deps.filter(d=>recSt(d)==='approved'||d.status==='success').reduce((s,d)=>s+Number(d.amount||0),0))+' <small style="font-size:11px;color:var(--sub)">USDT</small>';
+  $('stWd').innerHTML=fmt(wds.filter(d=>recSt(d)==='approved'||d.status==='success').reduce((s,d)=>s+Number(d.amount||0),0))+' <small style="font-size:11px;color:var(--sub)">USDT</small>';
+  const pend=[...confirmedDepositRows(),...WDS,...allRecs('dep'),...allRecs('wd')].filter(pending);
+  $('stPend').textContent=fmt(pend.length);
+  const nu=[...USERS].sort((a,b)=>(b.createdAt?.seconds||b.createdAt||0)-(a.createdAt?.seconds||a.createdAt||0)).slice(0,5);
+  $('dashUsers').innerHTML=nu.length?nu.map(uRow).join(''):emptyBox('لا يوجد مستخدمون بعد');
+  $('dashPend').innerHTML=pend.length?pend.slice(0,6).map(p=>{
+    const isDep=confirmedDepositRows().includes(p)||String(p.type||'').match(/dep/);
+    const fn=(p.uid!==undefined&&p._i!==undefined)?`openUserRec('${js(p.uid)}',${p._i})`:(isDep?`openDepReq('${js(p.id)}')`:`openWdReq('${js(p.id)}')`);
+    return '<div class="row" onclick="'+fn+'">'
+      +'<div class="av">'+(isDep?'⬆':'⬇')+'</div><div class="inf"><div class="nm">'+(isDep?'إيداع':'سحب')+' — '+fmt(p.amount)+' USDT</div>'
+      +'<div class="sb">'+esc(userOf(p.uid||p.userId).email||p.uid||p.userId||'')+'</div></div><span class="chip warn">معلق</span></div>';
+  }).join(''):emptyBox('لا توجد طلبات معلقة');
+}
+
+/* ================= USERS ================= */
+function uRow(u){
+  const kycOk=kycStatusOf(u)==='approved';
+  const kycBox='<span class="chip '+(kycOk?'kyc-ok':'kyc-no')+'">'+(kycOk?'موثق':'غير موثق')+'</span>';
+  const chkBox='<span class="chip chk" onclick="event.stopPropagation();openProfile(\''+esc(u.id)+'\')">فحص</span>';
+  const stBox=u.banned?'<span class="chip st-bad">محظور</span>':'<span class="chip st-ok">فعال</span>';
+  return '<div class="row" onclick="openProfile(\''+esc(u.id)+'\')"><div class="av avImg"><img src="https://i.ibb.co/C5MQbT8n/IMG.png" alt="user" loading="lazy"></div>'
+    +'<div class="inf"><div class="nm">'+esc(u.email||u.name||'مستخدم')+'</div>'
+    +'<div class="sb" style="display:flex;align-items:center;gap:6px">'+kycBox+'<span dir="ltr">'+fmtD2(u.createdAt)+'</span></div></div>'
+    +'<div class="chips">'+chkBox+stBox+'</div></div>';
+}
+window.renderUsers=function(){
+  const q=($('uSearch').value||'').toLowerCase().trim();
+  let l=[...USERS];
+  if(q)l=l.filter(u=>(u.email||'').toLowerCase().includes(q)||(u.id||'').toLowerCase().includes(q)||(u.name||u.realName||'').toLowerCase().includes(q)||(KYC[u.id]&&String(KYC[u.id].name||'').toLowerCase().includes(q)));
+  if(fltUsers==='banned')l=l.filter(u=>u.banned);
+  if(fltUsers==='kyc')l=l.filter(u=>kycStatusOf(u)==='approved');
+  if(fltUsers==='rich')l.sort((a,b)=>num(b,'balance')-num(a,'balance'));
+  $('usersList').innerHTML=l.length?l.slice(0,100).map(uRow).join(''):emptyBox('لا توجد نتائج');
+};
+$('uSearch').addEventListener('input',renderUsers);
+
+/* ================= DEPOSITS ================= */
+function reqRow(d,type){
+  const st=recSt(d);
+  const chip=st==='approved'||st==='success'?'<span class="chip ok">مقبول</span>':st==='rejected'||st==='failed'?'<span class="chip bad">مرفوض</span>':'<span class="chip warn">معلق</span>';
+  const fn=(d._i!==undefined)?`openUserRec('${js(d.uid)}',${d._i})`:(type==='dep'?`openDepReq('${js(d.id)}')`:`openWdReq('${js(d.id)}')`);
+  return '<div class="row" onclick="'+fn+'"><div class="av">'+(type==='dep'?'⬆':'⬇')+'</div>'
+    +'<div class="inf"><div class="nm">'+fmt(d.amount)+' USDT</div>'
+    +'<div class="sb">'+esc(userOf(d.uid||d.userId).email||d.uid||d.userId||'')+' · '+fmtD(d.createdAt||d.at||d.ts)+'</div></div>'+chip+'</div>';
+}
+window.renderDeps=function(){
+  let l=[...confirmedDepositRows(),...allRecs('dep')];
+  if(fltDep!=='all')l=l.filter(d=>recSt(d)===fltDep);
+  l.sort((a,b)=>depositTime(b)-depositTime(a));
+  $('depList').innerHTML=l.length?l.map(d=>reqRow(d,'dep')).join(''):emptyBox('لا توجد إيداعات');
+};
+let shownDep=null,shownWd=null;
+window.openDepReq=function(id){
+  const d=confirmedDepositRows().find(x=>x.id===id);if(!d)return;
+  shownDep=d;
+  const st=recSt(d);
+  openDt('طلب إيداع',
+    '<div class="kv"><span class="k">المبلغ</span><span class="v">'+(d.isConfirmation?Number(d.amount).toLocaleString('en-US',{maximumFractionDigits:8}):fmt(d.amount))+' USDT</span></div>'
+    +'<div class="kv"><span class="k">المستخدم</span><span class="v" style="direction:ltr;font-size:11px">'+esc(d.uid||d.userId||'—')+'</span></div>'
+    +'<div class="kv"><span class="k">الشبكة</span><span class="v">'+esc(d.network||d.net||'TRC20')+'</span></div>'
+    +'<div class="kv"><span class="k">TxID</span><span class="v" style="font-size:10.5px">'+esc(d.txid||d.txId||'—')+'</span></div>'
+    +(d.isConfirmation?'<div class="fLb">تحقق من وصول التحويل فعلياً قبل قبول الطلب.</div>':'')
+    +(d.isConfirmation?'<div class="fLb">المبلغ المبلّغ عنه ليس إثباتًا للتحويل. تحقق من الحوالة على الشبكة ومن عدم احتسابها سابقًا قبل القبول.</div>':'')
+    +'<div class="kv"><span class="k">التاريخ</span><span class="v">'+fmtD(d.createdAt||d.ts)+'</span></div>'
+    +(d.proof?'<div class="fLb">إثبات التحويل</div><img class="imgPrv" src="'+esc(d.proof)+'" onclick="openImgViewer(this.src)">':'')
+    +(d.address?'<div class="kv"><span class="k">عنوان الإيداع</span><span class="v" style="word-break:break-all">'+esc(d.address)+'</span></div>':'')
+    +(st==='pending'
+      ?'<div class="fLb">المبلغ المبلّغ: '+esc(d.reportedAmount??d.amount)+' '+esc(d.currency||'USDT')+' — تحقّق من التحويل قبل الاعتماد.</div><input id="depHash" placeholder="معرّف التحويل المؤكد على الشبكة" value="'+esc(d.txid||d.txId||'')+'"><input id="depCredit" inputmode="decimal" placeholder="الرصيد المعتمد (USDT)"><div class="btnRow"><button class="btn ok" onclick="depAct(\''+js(id)+'\',true)">✓ قبول وإضافة الرصيد</button><button class="btn bad" onclick="depAct(\''+js(id)+'\',false)">✕ رفض</button></div>'
+      :'<div style="text-align:center;padding:14px 0 4px">'+(st==='approved'?'<span class="chip ok">تم القبول</span>':'<span class="chip bad">تم الرفض</span>')+'</div>')
+  );
+};
+const reviewing=new Set();
+function depositTime(d){
+  const t=d.createdAt||d.at||d.ts||d.date;
+  return typeof t?.toMillis==='function'?t.toMillis():(new Date(t).getTime()||0);
+}
+const validUid=uid=>typeof uid==='string'&&uid.length>0&&!uid.includes('/')&&uid!=='anonymous'&&uid!=='.'&&uid!=='..';
+const money=(value,min=0)=>{const n=Number(value);if(!Number.isFinite(n)||n<=0||n<min||n>Number.MAX_SAFE_INTEGER/1e6)throw new Error('amount');return n;};
+const balanceOf=u=>{const n=Number(u.balance??u.walletBalance??0);if(!Number.isFinite(n))throw new Error('amount');return n;};
+const reviewError=e=>toast(({amount:'المبلغ غير صحيح.',missing:'الحساب غير موجود أو الطلب ليس مرتبطاً بحساب صالح.',changed:'الطلب تغيّر أو أُغلق؛ أعد فتحه.',duplicate:'هذه الحوالة استُخدمت مسبقاً في اللوحة.',funds:'الرصيد غير كافٍ للحجز.',proof:'أدخل معرّف تحويل صالحاً للشبكة.', 'permission-denied':'رفضت قواعد Firestore العملية؛ لم تُحفظ.'})[e.code||e.message]||'تعذّر حفظ العملية.',false);
+const pending=r=>['pending','processing'].includes(recSt(r));
+function reviewNetwork(d){return String(d.networkType||d.network||d.net||'').trim().toUpperCase().replace(/^USDT_/,'');}
+function normalizeHash(raw,network){
+  const h=String(raw||'').trim().replace(/^0x/i,'').toLowerCase();
+  if(!/^[0-9a-f]{64}$/.test(h)||!['TRC20','ERC20','BTC','POLYGON'].includes(network))throw new Error('proof');
+  return h;
+}
+window.depAct=async function(id,ok){
+  const entry=shownDep;if(!entry||entry.id!==id||reviewing.has(id)||!adminSession)return;
+  let amount,hash;
+  try{
+    if(ok){
+      amount=money($('depCredit').value,entry.source==='deposit_requests'?100:0);
+      hash=normalizeHash($('depHash').value,reviewNetwork(entry));
+      if(!confirm('أؤكد التحقق على الشبكة من المستلم والمبلغ ومعرّف التحويل، وأن الحوالة لم تُحتسب سابقاً. سيضاف '+amount+' USDT.'))return;
+    }
+    reviewing.add(id);
+    const src=entry.source||'deposits',ref=doc(db,src,entry.requestId||entry.id);
+    const result=await runTransaction(db,async tx=>{
+      const snap=await tx.get(ref),r=snap.data();
+      if(!r||recSt(r)!=='pending')throw new Error('changed');
+      const uid=r.uid||r.userId;
+      if(uid!==(entry.uid||entry.userId)||reviewNetwork(r)!==reviewNetwork(entry)||String(r.amount)!==String(entry.reportedAmount??entry.amount)||r.address!==entry.address||r.currency!==entry.currency)throw new Error('changed');
+      if(ok){
+        if(!validUid(uid))throw new Error('missing');
+        const uRef=doc(db,'users',uid),hashRef=doc(db,'admin_deposit_tx',reviewNetwork(r)+':'+hash);
+        const [u,used]=await Promise.all([tx.get(uRef),tx.get(hashRef)]);
+        if(!u.exists())throw new Error('missing');
+        if(used.exists())throw new Error('duplicate');
+        const data=u.data(),balance=balanceOf(data)+amount,deposited=Number(data.deposited??0)+amount;
+        if(!Number.isFinite(deposited))throw new Error('amount');
+        const record={type:'deposit',amount,net:reviewNetwork(r),status:'approved',at:Date.now(),adminDepositId:id};
+        if(src==='deposit_requests')record.depositRequestId=entry.requestId;
+        tx.update(uRef,{balance,deposited,records:arrayUnion(record)});
+        tx.set(hashRef,{uid,source:src,requestId:ref.id,verifiedAt:serverTimestamp()});
+      }
+      tx.update(ref,{status:ok?'approved':'rejected',reviewedAt:serverTimestamp(),reviewedBy:adminSession,...(ok?{txid:hash,creditedUSDT:amount}:{})});
+      return uid;
+    });
+    closeDt();toast(ok?'تم قبول الإيداع وإضافة الرصيد.':'تم رفض الإيداع.',true);
+    void log((ok?'قبول':'رفض')+' إيداع '+esc(id));
+    if(validUid(result))void notifyUser(result,ok?'تم إضافة '+fmt(amount)+' USDT إلى رصيدك.':'تم رفض طلب الإيداع الخاص بك.');
+  }catch(e){reviewError(e);}finally{reviewing.delete(id);}
+}
+
+/* ================= WITHDRAWALS ================= */
+window.renderWds=function(){
+  let l=[...WDS,...allRecs('wd')];
+  if(fltWd!=='all')l=l.filter(d=>fltWd==='pending'?pending(d):recSt(d)===fltWd);
+  l.sort((a,b)=>depositTime(b)-depositTime(a));
+  $('wdList').innerHTML=l.length?l.map(d=>reqRow(d,'wd')).join(''):emptyBox('لا توجد سحوبات');
+};
+window.openWdReq=function(id){
+  const d=WDS.find(x=>x.id===id);if(!d)return;
+  shownWd=d;
+  const st=recSt(d);
+  const modern=typeof d.orderId==='string'&&d.orderId.startsWith('WD')&&d.receive!==undefined;
+  openDt('طلب سحب',
+    '<div class="kv"><span class="k">المبلغ</span><span class="v">'+fmt(d.amount)+' USDT</span></div>'
+    +(d.receive!==undefined?'<div class="kv"><span class="k">الصافي المطلوب</span><span class="v">'+fmt(d.receive)+' USDT (قيمة صافية؛ عملة التحويل: '+esc(d.currency||'USDT')+')'+'</span></div>':'')
+    +'<div class="kv"><span class="k">المستخدم</span><span class="v" style="direction:ltr;font-size:11px">'+esc(d.uid||d.userId||'—')+'</span></div>'
+    +'<div class="kv"><span class="k">العنوان</span><span class="v" style="font-size:10.5px;word-break:break-all">'+esc(d.address||d.addr||'—')+'</span></div>'
+    +'<div class="kv"><span class="k">الشبكة</span><span class="v">'+esc(d.network||d.net||'TRC20')+'</span></div>'
+    +'<div class="kv"><span class="k">التاريخ</span><span class="v">'+fmtD(d.createdAt||d.ts)+'</span></div>'
+    +(pending(d)?(modern&&st==='pending'
+      ?'<div class="fLb">لم يُخصم الرصيد عند تقديم هذا الطلب. احجز المبلغ قبل أي تحويل خارجي.</div><div class="btnRow"><button class="btn ok" onclick="wdAct(\''+js(id)+'\',\'reserve\')">حجز مبلغ السحب</button>'
+      :'<div class="fLb">تحويل يدوي فقط. لغير USDT تحقّق من التحويل بين العملات والشبكة؛ الرقم الصافي ليس وحدات من العملة المطلوبة. لا تحوّل المبلغ أكثر من مرة.</div><input id="wdTx" placeholder="معرّف التحويل بعد التنفيذ"><div class="btnRow"><button class="btn ok" onclick="wdAct(\''+js(id)+'\',\'approve\')">تأكيد التحويل</button>')
+      +'<button class="btn bad" onclick="wdAct(\''+js(id)+'\',\'reject\')">رفض</button></div>'
+      :'<div class="fLb">'+(st==='approved'||st==='success'?'تم التحويل':'مرفوض')+' · '+esc(d.txid||'')+'</div>')
+  );
+};
+window.wdAct=async function(id,action){
+  const entry=shownWd;if(!entry||entry.id!==id||reviewing.has(id)||!adminSession)return;
+  try{
+    const modern=typeof entry.orderId==='string'&&entry.orderId.startsWith('WD')&&entry.receive!==undefined;
+    const txid=$('wdTx')?.value.trim()||'';
+    if(action==='approve'&&modern&&!/^(0x)?[a-fA-F0-9]{64}$/.test(txid))throw new Error('proof');
+    if(action==='reserve'&&!confirm('احجز من رصيد المستخدم قبل تنفيذ أي تحويل خارجي.'))return;
+    if(action==='approve'&&!confirm('أؤكد أنني نفذت التحويل الخارجي مرة واحدة، وأن بيانات المستلم صحيحة.'))return;
+    if(action==='reject'&&!confirm('أؤكد أنه لم يُنفذ تحويل خارجي لهذا الطلب.'))return;
+    if(!modern&&action==='reserve')return;
+    const legacyRefund=!modern&&action==='reject'&&confirm('هل تحققت من أن هذا الطلب القديم خُصم من الرصيد مسبقاً؟ موافق = ردّ الرصيد؛ إلغاء = رفض بلا رد.');
+    reviewing.add(id);
+    const status=await runTransaction(db,async tx=>{
+      const ref=doc(db,'withdrawals',id),s=await tx.get(ref),d=s.data();
+      if(!d||recSt(d)!==recSt(entry)||!pending(d)||d.orderId!==entry.orderId||d.amount!==entry.amount||d.address!==entry.address||d.currency!==entry.currency||d.network!==entry.network||d.receive!==entry.receive)throw new Error('changed');
+      const uid=d.uid||d.userId;
+      if(uid!==(entry.uid||entry.userId))throw new Error('changed');
+      const hold=modern&&recSt(d)==='processing'&&d.adminReservedAmount!==undefined;
+      if(action==='approve'&&modern&&!hold)throw new Error('changed');
+      if(action==='reserve'&&recSt(d)!=='pending')throw new Error('changed');
+      if(action==='reserve'&&(!(typeof d.address==='string'&&d.address.trim())||!['USDT','USDC','BTC','ETH'].includes(d.currency)||!Number.isFinite(Number(d.receive))||Math.abs(Number(d.receive)-Number(d.amount)*0.9)>1e-7))throw new Error('changed');
+      const refund=action==='reject'&&(hold||legacyRefund);
+      if(action==='reserve'||refund){
+        if(!validUid(uid))throw new Error('missing');
+        const uRef=doc(db,'users',uid),u=await tx.get(uRef);if(!u.exists())throw new Error('missing');
+        const amount=money(hold?d.adminReservedAmount:d.amount,modern?20:0),balance=balanceOf(u.data());
+        if(action==='reserve'&&balance<amount)throw new Error('funds');
+        tx.update(uRef,{balance:+(balance+(refund?amount:-amount)).toFixed(8)});
+      }
+      const st=action==='reserve'?'processing':action==='approve'?'approved':'rejected';
+      tx.update(ref,{status:st,reviewedBy:adminSession,reviewedAt:serverTimestamp(),...(action==='reserve'?{adminReservedAmount:Number(d.amount)}:action==='approve'?{txid:txid||null}:{adminRefunded:refund})});
+      return st;
+    });
+    closeDt();const message={processing:'تم حجز مبلغ السحب.',approved:'تم تسجيل التحويل.',rejected:'تم رفض طلب السحب.'}[status];
+    toast(message,true);void log(message+' '+esc(id));void notifyUser(entry.uid||entry.userId,message);
+  }catch(e){reviewError(e);}finally{reviewing.delete(id);}
+};
+
+/* ===== إجراءات طلبات records[] (إيداع/سحب المخزنة داخل مستند المستخدم) ===== */
+window.openUserRec=function(uid,i){
+  const u=USERS.find(x=>x.id===uid);if(!u)return;
+  const r=(Array.isArray(u.records)?u.records:[])[i];if(!r)return;
+  const st=recSt(r);
+  const isDep=String(r.type||'').match(/dep/);
+  shownRec={uid,i,signature:JSON.stringify(r)};
+  openDt(isDep?'طلب إيداع':'طلب سحب',
+    '<div class="kv"><span class="k">المبلغ المطلوب</span><span class="v">'+fmt(r.amount)+' USDT</span></div>'
+     +(r.fee!==undefined?'<div class="kv"><span class="k">رسوم السحب ('+Math.round(Number(r.feeRate||0)*100)+'٪)</span><span class="v">'+fmt(r.fee)+' USDT</span></div><div class="kv"><span class="k">صافي التحويل</span><span class="v">'+fmt(r.netAmount||0)+' USDT</span></div>':'')
+    +'<div class="kv"><span class="k">المستخدم</span><span class="v" style="font-size:11px">'+esc(u.email||uid)+'</span></div>'
+    +(r.addr?'<div class="kv"><span class="k">العنوان</span><span class="v" style="font-size:10.5px;word-break:break-all">'+esc(r.addr)+'</span></div>':'')
+    +'<div class="kv"><span class="k">الشبكة</span><span class="v">'+esc(r.net||'TRC20')+'</span></div>'
+    +'<div class="kv"><span class="k">التاريخ</span><span class="v">'+fmtD(r.at)+'</span></div>'
+    +(st==='pending'
+      ?(isDep
+        ?'<div class="fLb">معرّف الإيداع المؤكد</div><input id="depLegacyHash" placeholder="معرّف التحويل على الشبكة"><div class="btnRow"><button class="btn ok" onclick="recAct(\''+js(uid)+'\','+i+',true)">✓ قبول وإضافة الرصيد</button><button class="btn bad" onclick="recAct(\''+js(uid)+'\','+i+',false)">✕ رفض</button></div>'
+        :'<div class="btnRow"><button class="btn ok" onclick="recAct(\''+js(uid)+'\','+i+',true)">✓ تأكيد التحويل</button><button class="btn bad" onclick="recAct(\''+js(uid)+'\','+i+',false)">✕ رفض واسترجاع الرصيد</button></div>')
+      :'<div style="text-align:center;padding:14px 0 4px">'+(st==='approved'||st==='success'?'<span class="chip ok">مكتمل</span>':'<span class="chip bad">مرفوض</span>')+'</div>')
+  );
+};
+let shownRec=null;
+window.recAct=async function(uid,i,ok){
+  const key='record:'+uid+':'+i,shown=shownRec;
+  if(!adminSession||!validUid(uid)||!shown||shown.uid!==uid||shown.i!==i||reviewing.has(key))return;
+  const old=JSON.parse(shown.signature),isDep=/dep/.test(String(old.type));
+  if(ok&&!confirm(isDep?'هل تحققت من وصول الإيداع ومن عدم احتسابه سابقاً؟':'هل نفّذت التحويل الخارجي مرة واحدة؟'))return;
+  const refund=!ok&&!isDep&&confirm('هل تحققت من الخصم المسبق وأنه لم يتم تحويل المبلغ؟ موافق = ردّ الرصيد؛ إلغاء = رفض بلا رد.');
+  reviewing.add(key);
+  try{
+    await runTransaction(db,async tx=>{
+      const ref=doc(db,'users',uid),snap=await tx.get(ref),u=snap.data();
+      if(!u)throw new Error('missing');
+      const records=Array.isArray(u.records)?u.records.slice():[],r=records[i];
+      if(!r||JSON.stringify(r)!==shown.signature||recSt(r)!=='pending'||r.depositRequestId||r.adminDepositId)throw new Error('changed');
+      const patch={records};
+      if(ok&&isDep){
+        const network=reviewNetwork(r)||'TRC20',hash=normalizeHash($('depLegacyHash')?.value,network);
+        const h=doc(db,'admin_deposit_tx',network+':'+hash);
+        if((await tx.get(h)).exists())throw new Error('duplicate');
+        tx.set(h,{uid,source:'legacy-record',recordIndex:i,verifiedAt:serverTimestamp()});
+        patch.balance=balanceOf(u)+money(r.amount);
+      }
+      if(refund)patch.balance=balanceOf(u)+money(r.amount);
+      records[i]={...r,status:ok?'approved':'rejected',reviewedBy:adminSession,reviewedAt:Date.now()};
+      tx.update(ref,patch);
+    });
+    closeDt();toast(ok?'تم اعتماد الطلب.':'تم رفض الطلب.',true);
+    void log((ok?'قبول ':'رفض ')+'طلب تاريخي للمستخدم '+esc(uid));
+    void notifyUser(uid,ok?'تم اعتماد طلبك.':refund?'تم رفض الطلب ورد المبلغ.':'تم رفض الطلب.');
+  }catch(e){reviewError(e);}finally{reviewing.delete(key);}
+};
+
+/* ================= KYC ================= */
+window.renderKyc=function(){
+  /* المصدر الحقيقي: مجموعة kyc المنفصلة */
+  let l=Object.values(KYC);
+  const noKycDoc=USERS.filter(u=>!KYC[u.id]&&kycStatusOf(u)&&kycStatusOf(u)!=='none');
+  noKycDoc.forEach(u=>l.push({id:u.id,uid:u.id,status:kycStatusOf(u),name:u.kyc?.name||u.realName,idNumber:u.kyc?.idNum,docType:u.kyc?.docType,frontImg:u.kyc?.front,backImg:u.kyc?.back,_fromUser:true}));
+  if(fltKyc!=='all')l=l.filter(k=>(k.status||'pending')===fltKyc);
+  l.sort((a,b)=>depositTime({createdAt:b.submittedAt||b.updatedAt})-depositTime({createdAt:a.submittedAt||a.updatedAt}));
+  $('kycList').innerHTML=l.length?l.map(k=>{
+    const s=k.status||'pending';
+    const chip=s==='approved'?'<span class="chip ok">موثق</span>':s==='rejected'?'<span class="chip bad">مرفوض</span>':'<span class="chip warn">قيد المراجعة</span>';
+    const u=userOf(k.uid||k.id);
+    return '<div class="row" onclick="openKyc(\''+esc(k.uid||k.id)+'\')"><div class="av avImg"><img src="https://i.ibb.co/C5MQbT8n/IMG.png" alt="user" loading="lazy"></div>'
+      +'<div class="inf"><div class="nm">'+esc(k.name||u.email||'مستخدم')+'</div>'
+      +'<div class="sb">'+esc(k.idNumber||'')+' · '+esc(u.email||'')+'</div></div>'+chip+'</div>';
+  }).join(''):emptyBox('لا توجد طلبات توثيق');
+};
+window.openKyc=function(uid){
+  const k=KYC[uid];const u=userOf(uid);
+  if(!k&&!u.id)return;
+  const kk=k||{status:u.kycStatus||u.kyc?.st,name:u.kyc?.name||u.realName,idNumber:u.kyc?.idNum,docType:u.kyc?.docType,frontImg:u.kyc?.front,backImg:u.kyc?.back};
+  const s=kk.status||'pending';
+  kycShown={uid,k:k||null};
+  openDt('طلب توثيق هوية',
+    '<div class="kycCard">'
+    +'<div class="kv"><span class="k">الاسم الحقيقي</span><span class="v" style="direction:rtl">'+esc(kk.name||'—')+'</span></div>'
+    +'<div class="kv"><span class="k">رقم الهوية</span><span class="v">'+esc(kk.idNumber||'—')+'</span></div>'
+    +'<div class="kv"><span class="k">نوع الوثيقة</span><span class="v" style="direction:rtl">'+esc(kk.docType||'—')+'</span></div>'
+    +'<div class="kv"><span class="k">المستخدم</span><span class="v" style="font-size:11px">'+esc(u.email||uid)+'</span></div>'
+    +'<div class="kv"><span class="k">تاريخ التقديم</span><span class="v">'+fmtD(kk.submittedAt)+'</span></div>'
+    +((kk.frontImg||kk.backImg)
+      ?'<div class="kycImgs">'
+      +(kk.frontImg?'<div class="kimg"><img src="'+esc(kk.frontImg)+'" onclick="openImgViewer(this.src)"><div class="t">أمامية</div></div>':'')
+      +(kk.backImg?'<div class="kimg"><img src="'+esc(kk.backImg)+'" onclick="openImgViewer(this.src)"><div class="t">خلفية</div></div>':'')
+      +'</div>':'')
+    +(s==='pending'
+      ?'<div class="btnRow"><button class="btn ok" onclick="kycAct(\''+esc(uid)+'\',true)">✓ قبول وتوثيق</button><button class="btn bad" onclick="kycAct(\''+esc(uid)+'\',false)">✕ رفض</button></div>'
+      :'<div style="text-align:center;padding:10px 0 2px">'+(s==='approved'?'<span class="chip ok">موثق</span>':'<span class="chip bad">مرفوض</span>')+'</div>')
+    +'<div class="btnRow"><button class="btn ghost" onclick="kycEdit(\''+esc(uid)+'\')">✏ تعديل البيانات</button></div>'
+    +'</div>'
+  );
+};
+let kycShown=null,kycEditing=null;
+window.kycEdit=function(uid){
+  const k=KYC[uid];const u=userOf(uid);
+  const kk=k||{name:u.kyc?.name||u.realName,idNumber:u.kyc?.idNum,docType:u.kyc?.docType};
+  kycEditing={uid,k:k||null};
+  openModal(
+    '<div class="mT">تعديل بيانات التوثيق <button class="x" onclick="closeModal()">✕</button></div>'
+    +'<div class="fLb">الاسم الحقيقي</div><input id="kycEN" value="'+esc(kk.name||'')+'">'
+    +'<div class="fLb">رقم الهوية</div><input id="kycEI" value="'+esc(kk.idNumber||'')+'">'
+    +'<div class="fLb">نوع الوثيقة</div><input id="kycET" value="'+esc(kk.docType||'')+'">'
+    +'<div class="btnRow"><button class="btn" onclick="kycEditSave(\''+esc(uid)+'\')">حفظ التعديلات</button></div>'
+  );
+};
+async function updateKyc(uid,shown,patch,decision){
+  const k=shown?.uid===uid?shown.k:KYC[uid];
+  if(!validUid(uid)||!adminSession)throw new Error('missing');
+  await runTransaction(db,async tx=>{
+    const legacy=doc(db,'kyc',uid),modern=doc(db,'verifications',uid),user=doc(db,'users',uid);
+    const m=await tx.get(modern);
+    if(m.exists()){
+      const d=m.data();
+      if(k?._source!=='verifications'||d.createdAt!==k.createdAt||d.status!==k._rawStatus||d.name!==k.name||d.idNumber!==k.idNumber||d.docType!==k.docType||d.frontBase64!==k.frontBase64||d.backBase64!==k.backBase64||(decision&&d.status!=='pending'))throw new Error('changed');
+      tx.update(modern,{...patch,reviewedBy:adminSession,updatedAt:serverTimestamp()});
+      return;
+    }
+    const l=await tx.get(legacy),u=await tx.get(user);
+    if(k?._source==='verifications'||(!u.exists()&&!l.exists()))throw new Error('changed');
+    const d=l.data()||{},v=u.data()||{},current=d.status||v.kycStatus||v.kyc?.st||(l.exists()?'pending':'');
+    if(!!k!==l.exists()||(k&&(d.status!==k._rawStatus||d.name!==k.name||d.idNumber!==k.idNumber||d.frontImg!==k.frontImg||d.backImg!==k.backImg))||(decision&&current!=='pending'))throw new Error('changed');
+    tx.set(legacy,{...patch,status:patch.status||current||'pending',updatedAt:Date.now(),reviewedBy:adminSession},{merge:true});
+    if(decision&&u.exists())tx.update(user,{'kyc.st':patch.status,kycStatus:patch.status});
+  });
+}
+window.kycEditSave=async function(uid){
+  const upd={name:$('kycEN').value.trim(),idNumber:$('kycEI').value.trim(),docType:$('kycET').value.trim()};
+  if(Object.values(upd).some(v=>!v))return toast('أكمل بيانات التوثيق.',false);
+  try{await updateKyc(uid,kycEditing,upd,false);closeModal();closeDt();toast('تم حفظ التعديلات.',true);void log('تعديل بيانات توثيق '+esc(uid));}
+  catch(e){reviewError(e);}
+};
+window.kycAct=async function(uid,ok){
+  const key='kyc:'+uid;if(reviewing.has(key))return;
+  reviewing.add(key);
+  try{
+    await updateKyc(uid,$('dtView').classList.contains('hidden')?null:kycShown,{status:ok?'approved':'rejected'},true);
+    closeDt();toast(ok?'تم التوثيق.':'تم رفض التوثيق.',true);
+    void notifyUser(uid,ok?'تم توثيق هويتك بنجاح.':'تم رفض التوثيق، يمكنك إعادة تقديم الطلب.');
+    void log((ok?'توثيق ':'رفض توثيق ')+esc(uid));
+  }catch(e){reviewError(e);}finally{reviewing.delete(key);}
+};
+
+/* ================= NOTIFICATIONS ================= */
+async function notifyUser(uid,text,title,writeDb=db){
+  if(!uid||!adminSession)return;
+  try{await addDoc(collection(writeDb,'notifications'),{uid:uid,title:title||'إشعار الإدارة',body:text,text:text,read:false,createdAt:serverTimestamp()})}catch(e){}
+}
+window.sendBroadcast=async function(){
+  const t=$('ntfTitle').value.trim(),b=$('ntfBody').value.trim();
+  if(!b)return toast('اكتب نص الإشعار أولاً',false);
+  toast('جاري الإرسال لـ '+USERS.length+' مستخدم...');
+  await addDoc(collection(db,'notifications'),{uid:'all',title:t||'إشعار عام',body:b,text:b,read:false,createdAt:serverTimestamp()});
+  for(const u of USERS){await notifyUser(u.id,b,t||'إشعار عام')}
+  await log('إرسال إشعار جماعي: <b>'+esc(t||b.slice(0,30))+'</b>');
+  $('ntfTitle').value='';$('ntfBody').value='';
+  NTFS=await loadCol('notifications');renderNtfs();toast('تم الإرسال للجميع ✓',true);
+};
+window.sendToOne=async function(){
+  const uid=$('ntfUid').value.trim(),b=$('ntfBodyOne').value.trim();
+  if(!uid||!b)return toast('أدخل UID والنص',false);
+  await notifyUser(uid,b,'إشعار الإدارة');
+  await log('إرسال إشعار لـ <b>'+esc(uid)+'</b>');
+  $('ntfBodyOne').value='';
+  NTFS=await loadCol('notifications');renderNtfs();toast('تم الإرسال ✓',true);
+};
+function renderNtfs(){
+  const l=[...NTFS].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).slice(0,30);
+  $('ntfList').innerHTML=l.length?l.map(n=>'<div class="row"><img class="assetIcon" src="https://i.ibb.co/HDvYqCDq/IMG.png" alt="إشعار"><div class="inf"><div class="nm">'+esc(n.title||'إشعار')+'</div><div class="sb">'+esc(n.body||n.text||'')+'</div><div class="sb" style="margin-top:3px">'+(n.uid==='all'?'للجميع':'لـ '+esc(n.uid||''))+' · '+fmtD(n.createdAt)+'</div></div></div>').join(''):emptyBox('لا توجد إشعارات مرسلة');
+}
+
+/* ================= SETTINGS ================= */
+let PLATFORM_ADDR={};
+const settingFields=['setAddrTrc','setAddrErc','setAddrPoly','setAddrBtc','setAddrUsdc','setAddrEth','setAnnounce','setMinWd'];
+const dirtySettings=new Map();
+settingFields.forEach(id=>$(id).addEventListener('input',()=>dirtySettings.set(id,$(id).value)));
+function fillSettings(){
+  const values={setAddrTrc:PLATFORM_ADDR.USDT_TRC20??ADDRS.addr??SETTINGS.depositAddress??SETTINGS.depAddr,setAddrErc:PLATFORM_ADDR.USDT_ERC20??ADDRS.ERC20,setAddrPoly:ADDRS.POLYGON,setAddrBtc:PLATFORM_ADDR.BTC,setAddrUsdc:PLATFORM_ADDR.USDC,setAddrEth:PLATFORM_ADDR.ETH,setAnnounce:SETTINGS.announcement??SETTINGS.announce,setMinWd:SETTINGS.minWithdraw};
+  Object.entries(values).forEach(([id,value])=>{if(!dirtySettings.has(id))$(id).value=value??'';});
+  $('mntOff').className='flt'+(!SETTINGS.maintenance?' on':'');
+  $('mntOn').className='flt'+(SETTINGS.maintenance?' on':'');
+}
+window.saveAddr=async function(){
+  const fields={setAddrTrc:'USDT_TRC20',setAddrErc:'USDT_ERC20',setAddrPoly:'POLYGON',setAddrBtc:'BTC',setAddrUsdc:'USDC',setAddrEth:'ETH'};
+  const entries=Object.entries(fields).filter(([id])=>dirtySettings.has(id));
+  if(!entries.length)return toast('لا توجد تغييرات في العناوين.',false);
+  const patch={},legacy={},saved=new Map();
+  for(const [id,key] of entries){
+    const raw=$(id).value, v=raw.trim();
+    const pattern=key==='USDT_TRC20'?/^T[1-9A-HJ-NP-Za-km-z]{33}$/:key==='BTC'?/^(bc1[ac-hj-np-z02-9]{11,87}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/:/^0x[a-fA-F0-9]{40}$/;
+    if(!pattern.test(v))return toast('تحقق من صيغة عنوان '+key+'؛ الحقل الفارغ لا يعطّل عنوان الشحن.',false);
+    saved.set(id,raw);
+    if(key!=='POLYGON')patch[key]=v;
+    if(key==='USDT_TRC20')legacy.addr=v;
+    if(key==='USDT_ERC20')legacy.ERC20=v;
+    if(key==='POLYGON')legacy.POLYGON=v;
+  }
+  if(!confirm('سيغيّر هذا الإجراء عناوين استقبال التحويلات. تأكد من الشبكات وملكية كل عنوان قبل الحفظ.'))return;
+  try{
+    const b=writeBatch(db);
+    if(Object.keys(patch).length)b.set(doc(db,'settings','depositAddresses'),patch,{merge:true});
+    if(Object.keys(legacy).length)b.set(doc(db,'addr','addr'),legacy,{merge:true});
+    if(legacy.addr)b.set(doc(db,'settings','config'),{depositAddress:legacy.addr,depAddr:legacy.addr},{merge:true});
+    await b.commit();
+    Object.assign(PLATFORM_ADDR,patch);Object.assign(ADDRS,legacy);
+    saved.forEach((value,id)=>{if(dirtySettings.get(id)===value)dirtySettings.delete(id);});fillSettings();
+    toast('تم حفظ العناوين.',true);void log('تحديث عناوين محفظة الإيداع');
+  }catch(e){reviewError(e);}
+};
+window.saveSettings=async function(){
+  const update={},saved=new Map();
+  if(dirtySettings.has('setAnnounce')){const v=$('setAnnounce').value;saved.set('setAnnounce',v);update.announcement=update.announce=v.trim();}
+  if(dirtySettings.has('setMinWd')){const v=$('setMinWd').value,n=Number(v);if(!Number.isFinite(n)||n<0)return toast('الحد الأدنى غير صالح.',false);saved.set('setMinWd',v);update.minWithdraw=n;}
+  if(!saved.size)return toast('لا توجد تغييرات.',false);
+  try{await setDoc(doc(db,'settings','config'),update,{merge:true});Object.assign(SETTINGS,update);saved.forEach((v,id)=>{if(dirtySettings.get(id)===v)dirtySettings.delete(id);});fillSettings();toast('تم حفظ إعدادات Firebase.',true);void log('تحديث إعدادات المنصة');}catch(e){reviewError(e);}
+};
+window.setMaint=async function(on){
+  try{await setDoc(doc(db,'settings','config'),{maintenance:on},{merge:true});void log((on?'تفعيل':'إيقاف')+' وضع الصيانة');toast('تم حفظ قيمة الصيانة في Firebase.',true);}catch(e){reviewError(e);}
+};
+
+/* ================= LOGS ================= */
+async function log(text,writeDb=db){
+  if(!adminSession)return;
+  try{await addDoc(collection(writeDb,'admin_logs'),{text:text,createdAt:serverTimestamp()})}catch(e){}
+
+}
+function renderLogs(){
+  const l=LOGS.slice(0,40);
+  $('logList').innerHTML=l.length?l.map(x=>'<div class="logRow">'+esc(String(x.text||'').replace(/<\/?b>/g,''))+'<br><span style="font-size:10px">'+fmtD(x.createdAt)+'</span></div>').join(''):emptyBox('لا يوجد سجل بعد');
+}
+
+/* ================= BADGES ================= */
+function updateBadges(){
+  const bd=(id,n)=>{const e=$(id);if(n>0){e.textContent=n>99?'99+':n;e.classList.remove('hidden')}else e.classList.add('hidden')};
+  bd('bdgDep',[...confirmedDepositRows(),...allRecs('dep')].filter(pending).length);
+  bd('bdgWd',[...WDS,...allRecs('wd')].filter(pending).length);
+  bd('bdgKyc',Object.values(KYC).filter(k=>(k.status||'pending')==='pending').length+USERS.filter(u=>!KYC[u.id]&&kycStatusOf(u)==='pending').length);
+}
+
+/* ================= صفحة فحص المستخدم — صفحة كاملة (ليست منبثقة) ================= */
+let curProfile=null,profTab='gen',profPf='month';
+const PTABS=[['wd','السحوبات'],['dep','الإيداعات'],['trades','التداولات'],['kyc','التوثيق'],['team','الفريق'],['codes','الأكواد المستخدمة'],['profit','الأرباح'],['gen','المعلومات العامة']];
+window.openProfile=function(id){
+  const u=USERS.find(x=>x.id===id);if(!u)return;
+  closeModal();$('dtView').classList.add('hidden');$('chatView').classList.add('hidden');
+  curProfile=u;profTab='gen';profPf='month';
+  $('upView').classList.remove('hidden');$('upView').scrollTop=0;
+  renderProfile();
+};
+window.closeProfile=function(){$('upView').classList.add('hidden');window.scrollTo(0,0)};
+/* صفحة تفاصيل الطلبات — تفتح كصفحة ضمن الموقع وليست منبثقة */
+window.openDt=function(title,html){closeModal();$('upView').classList.add('hidden');$('chatView').classList.add('hidden');$('dtTitle').textContent=title;$('dtBody').innerHTML=html;$('dtView').classList.remove('hidden');$('dtView').scrollTop=0};
+window.closeDt=function(){$('dtView').classList.add('hidden')};
+window.reloadProfile=function(){if(curProfile)refreshAll();};
+window.setProfTab=function(t){profTab=t;renderProfile();$('upView').scrollTop=0};
+window.setProfPf=function(m){profPf=m;renderProfile()};
+function profRecRow(r){
+  const st=recSt(r);
+  const chip=st==='approved'||st==='success'?'<span class="chip ok">مقبول</span>':st==='rejected'||st==='failed'?'<span class="chip bad">مرفوض</span>':'<span class="chip warn">معلق</span>';
+  const isDep=String(r.type||'').match(/dep/);
+  const fn=(r._i!==undefined)?`openUserRec('${js(r.uid)}',${r._i})`:(isDep?`openDepReq('${js(r.id)}')`:`openWdReq('${js(r.id)}')`);
+  return '<div class="row" onclick="'+fn+'">'+(isDep?'<div class="av">⬆</div>':'<img class="tradeIcon" src="https://cdn-icons-png.flaticon.com/128/10618/10618132.png" alt="سحب">')
+    +'<div class="inf"><div class="nm">'+fmt(r.amount)+' USDT</div><div class="sb">'+esc(r.net||r.network||'TRC20')+(r.addr?' · <span dir="ltr" style="font-size:9.5px">'+esc(String(r.addr).slice(0,14))+'…</span>':'')+'</div><div class="sb">'+fmtD(r.createdAt||r.at||r.ts)+'</div></div>'+chip+'</div>';
+}
+function profReqRows(list,type){
+  if(!list.length)return emptyBox(type==='dep'?'لا توجد إيداعات لهذا المستخدم':type==='wd'?'لا توجد سحوبات لهذا المستخدم':'لا توجد تداولات لهذا المستخدم');
+  return list.map(profRecRow).join('');
+}
+function profTime(e){const t=e.createdAt||e.at||e.ts||e.date;try{return t&&t.toDate?t.toDate():new Date(t)}catch(x){return new Date(NaN)}}
+function profEntries(u){
+  /* أرباح التداول: سجلات records من نوع buy داخل مستند المستخدم (نفس حساب صفحة الأصول) */
+  const fromRecs=recsOf(u).filter(r=>String(r.type||'')==='buy').map(r=>({amt:Number(r.amount||0),d:profTime(r)}));
+  const a=Array.isArray(u.profitHistory)?u.profitHistory:(Array.isArray(u.profits)?u.profits:[]);
+  const fromArr=a.map(e=>({amt:Number(e.amount||e.profit||e.value||0),d:profTime(e)})).filter(e=>!isNaN(e.d.getTime()));
+  return fromArr.length?fromArr:fromRecs.filter(e=>!isNaN(e.d.getTime()));
+}
+function profIn(e,mode){
+  const now=new Date();
+  if(mode==='day')return e.d.toDateString()===now.toDateString();
+  if(mode==='week')return (now-e.d)<=7*864e5&&(now-e.d)>=0;
+  return e.d.getMonth()===now.getMonth()&&e.d.getFullYear()===now.getFullYear();
+}
+window.renderProfile=function(){
+  const u=curProfile;if(!u)return;
+  const uid=u.id;
+  const kk=KYC[uid]||{};
+  const st=kycStatusOf(u);
+  const kycOk=st==='approved';
+  let h='<div style="text-align:center;padding-top:16px">'
+    +'<div class="upAv"><img src="https://i.ibb.co/C5MQbT8n/IMG.png" style="width:100%;height:100%;object-fit:cover" alt="user"></div>'
+    +'<div style="margin-top:10px;font-size:14.5px;font-weight:800;direction:ltr;word-break:break-all">'+esc(u.email||u.name||'مستخدم')+'</div>'
+    +'<div style="margin-top:4px;font-size:11px;color:var(--sub);direction:ltr;word-break:break-all">'+esc(uid)+'</div>'
+    +'<div style="display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap">'
+    +'<span class="chip '+(kycOk?'kyc-ok':'kyc-no')+'">'+(kycOk?'✓ موثق':st==='pending'?'⏳ قيد المراجعة':'غير موثق')+'</span>'
+    +(u.banned?'<span class="chip st-bad">⛔ محظور</span>':'<span class="chip st-ok">✓ غير محظور</span>')
+    +'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;text-align:center">'
+    +'<div class="stat" style="padding:10px"><div class="lb" style="justify-content:center">الرصيد</div><div class="vl" style="font-size:15px">'+fmt(num(u,'balance'))+'</div></div>'
+    +'<div class="stat" style="padding:10px"><div class="lb" style="justify-content:center">الإيداعات</div><div class="vl" style="font-size:15px">'+fmt([...confirmedDepositRows().filter(d=>(d.uid||d.userId)===uid),...recsOf(u).filter(r=>String(r.type||'').match(/dep/)&&withoutMirroredDeposit(r))].filter(r=>recSt(r)==='approved'||recSt(r)==='success').reduce((s,r)=>s+Number(r.amount||0),0))+'</div></div>'
+    +'<div class="stat" style="padding:10px"><div class="lb" style="justify-content:center">السحوبات</div><div class="vl" style="font-size:15px">'+fmt([...WDS.filter(d=>(d.uid||d.userId)===uid),...recsOf(u).filter(r=>String(r.type||'')==='withdraw')].filter(r=>recSt(r)==='approved'||recSt(r)==='success').reduce((s,r)=>s+Number(r.amount||0),0))+'</div></div>'
+    +'</div></div>'
+    +'<div class="upTabs">'+PTABS.map(t=>'<button class="flt'+(profTab===t[0]?' on':'')+'" onclick="setProfTab(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>';
+  if(profTab==='wd'){
+    const list=[...WDS.filter(d=>(d.uid||d.userId)===uid),...recsOf(u).filter(r=>String(r.type||'')==='withdraw'||String(r.type||'')==='wd')];
+    list.sort((a,b)=>(b.createdAt?.seconds||b.at||0)-(a.createdAt?.seconds||a.at||0));
+    h+='<div style="margin-top:12px">'+profReqRows(list,'wd')+'</div>';
+  }else if(profTab==='dep'){
+    const list=[...confirmedDepositRows().filter(d=>(d.uid||d.userId)===uid),...recsOf(u).filter(r=>String(r.type||'').match(/dep/)&&withoutMirroredDeposit(r))];
+    list.sort((a,b)=>(b.createdAt?.seconds||b.at||0)-(a.createdAt?.seconds||a.at||0));
+    h+='<div style="margin-top:12px">'+profReqRows(list,'dep')+'</div>';
+  }else if(profTab==='trades'){
+    const list=[...recsOf(u).filter(r=>String(r.type||'')==='buy'),...(Array.isArray(u.ctRecs)?u.ctRecs:[]).map(r=>({amount:r.amt,at:r.time,status:'success',code:r.code,profit:r.profit}))];
+    list.sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
+    h+='<div style="margin-top:12px">'+(list.length?list.map(r=>'<div class="row"><img class="tradeIcon" src="https://i.ibb.co/S7fG8g2J/IMG.png" alt="تداول"><div class="inf"><div class="nm">'+fmt(r.amount)+' USDT</div><div class="sb">'+fmtD(r.at)+(r.code?' · '+esc(r.code)+' · ربح '+fmt(r.profit)+' USDT':'')+'</div></div>'+((recSt(r)==='approved'||recSt(r)==='success')?'<span class="reqStatus success">طلب ناجح</span>':(recSt(r)==='rejected'||recSt(r)==='failed')?'<span class="reqStatus failed">فاشل</span>':'<span class="chip warn">معلق</span>')+'</div>').join(''):emptyBox('لا توجد تداولات لهذا المستخدم'))+'</div>';
+  }else if(profTab==='kyc'){
+    h+='<div style="margin-top:12px">'
+      +'<div class="kv"><span class="k">الحالة</span><span class="v" style="direction:rtl">'+(st==='approved'?'<span class="chip ok">موثق</span>':st==='pending'?'<span class="chip warn">قيد المراجعة</span>':st==='rejected'?'<span class="chip bad">مرفوض</span>':'لم يقدم')+'</span></div>'
+      +'<div class="kv"><span class="k">الاسم الحقيقي</span><span class="v" style="direction:rtl">'+esc(kk.name||u.kyc?.name||u.realName||'—')+'</span></div>'
+      +'<div class="kv"><span class="k">رقم الهوية</span><span class="v">'+esc(kk.idNumber||u.kyc?.idNum||'—')+'</span></div>'
+      +'<div class="kv"><span class="k">نوع الوثيقة</span><span class="v" style="direction:rtl">'+esc(kk.docType||u.kyc?.docType||'—')+'</span></div>'
+      +'<div class="kv"><span class="k">تاريخ التقديم</span><span class="v">'+fmtD(kk.submittedAt)+'</span></div>'
+      +'<div class="kycCard">'
+      +(((kk.frontImg||u.kyc?.front)||(kk.backImg||u.kyc?.back))
+        ?'<div class="kycImgs">'
+        +((kk.frontImg||u.kyc?.front)?'<div class="kimg"><img src="'+esc(kk.frontImg||u.kyc.front)+'" onclick="openImgViewer(this.src)"><div class="t">أمامية</div></div>':'')
+        +((kk.backImg||u.kyc?.back)?'<div class="kimg"><img src="'+esc(kk.backImg||u.kyc.back)+'" onclick="openImgViewer(this.src)"><div class="t">خلفية</div></div>':'')
+        +'</div>':'')
+      +(st==='pending'?'<div class="btnRow"><button class="btn ok" onclick="kycAct(\''+esc(uid)+'\',true)">✓ قبول وتوثيق</button><button class="btn bad" onclick="kycAct(\''+esc(uid)+'\',false)">✕ رفض</button></div>':'')
+      +'<div class="btnRow"><button class="btn ghost" onclick="kycEdit(\''+esc(uid)+'\')">✏ تعديل البيانات</button></div>'
+      +'</div></div>';
+  }else if(profTab==='team'){
+    /* الفريق من كل أماكنه الحقيقية */
+    const inv=u.inviteCode||u.referralCode||u.refCode;
+    const byUsedCode=USERS.filter(x=>x.id!==uid&&inv&&(x.usedInviteCode===inv));
+    const actualLinks=LINKS.filter(l=>l.referrer===uid);
+    const byReferrer=USERS.filter(x=>x.id!==uid&&(x.referrer===uid||x.invitedBy===uid||(inv&&x.refBy===inv)||actualLinks.some(l=>(l.uid||l.id)===x.id)));
+    const map={};
+    [...byUsedCode,...byReferrer].forEach(m=>{map[m.id]=m});
+    const members=Object.values(map);
+    h+='<div style="margin-top:12px">'
+      +'<div class="kv"><span class="k">عدد أعضاء الفريق</span><span class="v">'+fmt(num(u,'teamSize')||num(u,'referrals')||members.length)+'</span></div>'
+      +'<div class="kv"><span class="k">كود الدعوة الخاص به</span><span class="v">'+esc(inv||'—')+'</span></div>'
+      +'<div class="kv"><span class="k">سجّل عبر كود</span><span class="v">'+esc(u.usedInviteCode||'—')+'</span></div>'
+      +'<div id="profTeam"><div class="ldC"><div class="spin"></div></div></div>'
+      +'</div>';
+    /* جلب أعضاء الفريق من المجموعات الفرعية ومجموعة referrals */
+    (async()=>{
+      const extra=Object.create(null);
+      for(const l of actualLinks){const key=l.uid||l.id;extra[key]={id:key,...userOf(key),createdAt:l.joinedAt,level:1};}
+      try{const t=await getDocs(collection(db,'users',uid,'team'));t.forEach(d=>{const v=d.data();extra[d.id]={id:d.id,email:v.email,name:v.name,createdAt:v.joinedAt,level:v.level||1}})}catch(e){}
+      try{const r=await getDocs(collection(db,'users',uid,'referrals'));r.forEach(d=>{const v=d.data();extra[d.id]={id:d.id,email:v.email,name:v.name,createdAt:v.usedAt||v.joinedAt,level:v.level||1}})}catch(e){}
+      try{const rr=await getDocs(query(collection(db,'referrals'),where('referrer','==',uid)));rr.forEach(d=>{const v=d.data();if(v&&v.uid)extra[v.uid]={id:v.uid,email:v.email,name:v.name,createdAt:v.joinedAt,level:v.level||1}})}catch(e){}
+      members.forEach(m=>{if(!extra[m.id])extra[m.id]={id:m.id,email:m.email,name:m.name,createdAt:m.createdAt,level:1}});
+      const arr=Object.values(extra);
+      const el=document.getElementById('profTeam');
+      if(el&&curProfile?.id===uid&&profTab==='team')el.innerHTML=arr.length?'<div class="fLb">الأعضاء ('+arr.length+')</div>'+arr.slice(0,50).map(m=>'<div class="row" onclick="openProfile(\''+esc(m.id)+'\')"><div class="av">👤</div><div class="inf"><div class="nm">'+esc(m.email||m.name||'مستخدم')+'</div><div class="sb">مستوى '+esc(m.level||1)+' · '+fmtD2(m.createdAt)+'</div></div></div>').join(''):emptyBox('لا يوجد أعضاء في الفريق');
+    })();
+  }else if(profTab==='codes'){
+    let codes=u.usedCodes||u.codesUsed||u.usedPromos||[];
+    if(typeof codes==='string')codes=[codes];
+    codes=[...new Set([...(Array.isArray(codes)?codes:[]),...Object.keys(u.sigLog||{}),...(Array.isArray(u.ctRecs)?u.ctRecs:[]).map(r=>r?.code).filter(Boolean)])];
+    h+='<div style="margin-top:12px">'
+      +'<div class="kv"><span class="k">كود الدعوة الذي استخدمه عند التسجيل</span><span class="v">'+esc(u.usedInviteCode||'—')+'</span></div>'
+      +(Array.isArray(codes)&&codes.length
+        ?codes.map(c=>'<div class="row"><img class="assetIcon" src="https://i.ibb.co/FqYJ37Td/IMG.png" alt="كود"><div class="inf"><div class="nm" dir="ltr" style="text-align:left">'+esc(typeof c==='object'?(c.code||c.id||JSON.stringify(c)):c)+'</div>'+(typeof c==='object'&&c.usedAt?'<div class="sb">'+fmtD(c.usedAt)+'</div>':'')+'</div></div>').join('')
+        :emptyBox('لا توجد أكواد مستخدمة'))
+      +'</div>';
+  }else if(profTab==='profit'){
+    const es=profEntries(u);
+    const fb={day:num(u,'dailyProfit'),week:num(u,'weeklyProfit'),month:num(u,'monthlyProfit')};
+    const sum=m=>es.length?es.filter(e=>profIn(e,m)).reduce((s,e)=>s+e.amt,0):fb[m];
+    const sel=es.filter(e=>profIn(e,profPf));
+    h+='<div style="margin-top:12px">'
+      +'<div class="pfRow">'
+      +'<button class="flt'+(profPf==='day'?' on':'')+'" onclick="setProfPf(\'day\')">يومي</button>'
+      +'<button class="flt'+(profPf==='week'?' on':'')+'" onclick="setProfPf(\'week\')">أسبوعي</button>'
+      +'<button class="flt'+(profPf==='month'?' on':'')+'" onclick="setProfPf(\'month\')">شهري</button>'
+      +'</div>'
+      +'<div class="stat big" style="text-align:center"><div class="lb" style="justify-content:center">أرباح '+(profPf==='day'?'اليوم':profPf==='week'?'الأسبوع':'الشهر')+'</div><div class="vl">'+fmt(sum(profPf))+' <small>USDT</small></div></div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">'
+      +'<div class="stat" style="padding:10px;text-align:center"><div class="lb" style="justify-content:center">يومي</div><div class="vl" style="font-size:15px">'+fmt(sum('day'))+'</div></div>'
+      +'<div class="stat" style="padding:10px;text-align:center"><div class="lb" style="justify-content:center">أسبوعي</div><div class="vl" style="font-size:15px">'+fmt(sum('week'))+'</div></div>'
+      +'<div class="stat" style="padding:10px;text-align:center"><div class="lb" style="justify-content:center">شهري</div><div class="vl" style="font-size:15px">'+fmt(sum('month'))+'</div></div>'
+      +'</div>'
+      +(es.length?'<div class="fLb">سجل الأرباح — '+(profPf==='day'?'اليوم':profPf==='week'?'الأسبوع':'الشهر')+'</div>'
+        +(sel.length?sel.map(e=>'<div class="row"><div class="av">💰</div><div class="inf"><div class="nm">'+fmt(e.amt)+' USDT</div><div class="sb">'+fmtD(e.d)+'</div></div></div>').join(''):emptyBox('لا توجد أرباح في هذه الفترة'))
+        :'')
+      +'</div>';
+  }else{
+    const kvs=(k,v)=>'<div class="kv"><span class="k">'+k+'</span><span class="v">'+esc(v==null?'—':v)+'</span></div>';
+    h+='<div style="margin-top:12px">'
+      +kvs('البريد الإلكتروني',u.email)
+      +kvs('UID',uid)
+      +kvs('الاسم',u.name||(u.email?u.email.split('@')[0]:null))
+      +kvs('الاسم الحقيقي (KYC)',kk.name||u.kyc?.name||u.realName)
+      +kvs('تاريخ التسجيل',fmtD(u.createdAt))
+      +kvs('الرصيد (USDT)',fmt(num(u,'balance')))
+      +kvs('كود الدعوة الخاص به',u.inviteCode||u.refCode)
+      +kvs('سجّل عبر كود',u.usedInviteCode)
+      +kvs('الحالة',u.banned?'محظور':'فعال')
+      +'<div class="fLb">تعديل الرصيد (USDT)</div>'
+      +'<input id="editBal" inputmode="decimal" value="'+num(u,'balance')+'">'
+      +'<div class="btnRow">'
+      +'<button class="btn" onclick="saveBal(\''+esc(uid)+'\')">حفظ الرصيد</button>'
+      +'<button class="btn ok" onclick="adjBal(\''+esc(uid)+'\',1)">+ إضافة رصيد</button>'
+      +'</div><div class="btnRow">'
+      +'<button class="btn ghost" onclick="adjBal(\''+esc(uid)+'\',-1)">− خصم رصيد</button>'
+      +(u.banned
+        ?'<button class="btn ok" onclick="banUser(\''+esc(uid)+'\',false)">✓ فك الحظر</button>'
+        :'<button class="btn bad" onclick="banUser(\''+esc(uid)+'\',true)">⛔ حظر المستخدم</button>')
+      +'</div><div class="btnRow">'
+      +'<button class="btn ghost" onclick="prefNtf(\''+esc(uid)+'\')">📢 إرسال إشعار له</button>'
+      +'</div></div>';
+  }
+  $('upBody').innerHTML=h;
+};
+window.saveBal=async function(id){
+  const v=Number($('editBal').value);if(isNaN(v)||v<0)return toast('قيمة غير صالحة',false);
+  if(!Number.isFinite(v)||!$('editBal').value.trim())return toast('قيمة غير صالحة',false);
+  try{await updateDoc(doc(db,'users',id),{balance:v});}catch(e){reviewError(e);return;}
+  await log('تعديل رصيد المستخدم <b>'+esc(id)+'</b> إلى <b>'+fmt(v)+' USDT</b>');
+  const u=USERS.find(x=>x.id===id);if(u)u.balance=v;
+  if(curProfile&&curProfile.id===id)curProfile.balance=v;
+  renderDash();renderUsers();renderProfile();toast('تم حفظ الرصيد ✓',true);
+};
+window.adjBal=async function(id,dir){
+  const v=Number($('editBal').value);if(isNaN(v)||v<=0)return toast('أدخل مبلغاً صحيحاً في خانة الرصيد',false);
+  try{await runTransaction(db,async tx=>{const ref=doc(db,'users',id),u=await tx.get(ref);if(!u.exists())throw new Error('missing');const b=balanceOf(u.data())+dir*money(v);if(b<0)throw new Error('funds');tx.update(ref,{balance:b});});}catch(e){reviewError(e);return;}
+  await log((dir>0?'إضافة':'خصم')+' <b>'+fmt(v)+' USDT</b> '+(dir>0?'إلى':'من')+' <b>'+esc(id)+'</b>');
+  if($('editBal'))$('editBal').blur();schedulePaint();
+  renderDash();renderUsers();toast('تم التحديث ✓',true);
+};
+window.banUser=async function(id,ban){
+  try{await updateDoc(doc(db,'users',id),{banned:ban});}catch(e){reviewError(e);return;}
+  await log((ban?'حظر':'إلغاء حظر')+' المستخدم <b>'+esc(id)+'</b>');
+  const u=USERS.find(x=>x.id===id);if(u)u.banned=ban;
+  if(curProfile&&curProfile.id===id)curProfile.banned=ban;
+  renderUsers();renderDash();
+  if(curProfile&&curProfile.id===id)renderProfile();
+  if(curChatUid===id)setChatBan(u||{banned:ban});
+  if(!$('pg-sup').classList.contains('hidden'))loadSupport();
+  toast(ban?'تم الحظر':'تم إلغاء الحظر',true);
+};
+window.prefNtf=function(id){go('ntf');closeProfile();$('ntfUid').value=id};
+
+/* ================= رسائل support.js — مجموعة messages المشتركة (عرض فقط) ================= */
+let SITE_SUPPORT=[],siteSupportStatus='',stopSiteSupportListener=null,siteSupportRun=0;
+const siteSupportLabel='رسائل دعم الموقع';
+function stopSiteSupport(){
+  siteSupportRun++;
+  if(stopSiteSupportListener)stopSiteSupportListener();
+  stopSiteSupportListener=null;
+}
+function siteSupportTime(m){
+  const ts=m.ts;
+  if(ts&&typeof ts.toMillis==='function')return ts.toMillis();
+  if(typeof ts==='number'&&Number.isFinite(ts))return ts;
+  const time=typeof ts==='string'?ts:m.time;
+  if(typeof time!=='string')return -Infinity;
+  const parsed=Date.parse(time.replace(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}:\d{2}:\d{2})$/,'$1-$2-$3T$4'));
+  return Number.isFinite(parsed)?parsed:-Infinity;
+}
+function startSiteSupport(){
+  if(!adminSession)return;
+  stopSiteSupport();
+  const run=siteSupportRun;
+  liveStates.set(siteSupportLabel,'wait');
+  liveBanner();
+  resetSiteSupport('جارٍ تحميل رسائل دعم الموقع…');
+  // قراءة المجموعة مباشرة حتى تظهر الرسائل القديمة التي لا تحتوي على ts.
+  let loaded=false;
+  stopSiteSupportListener=onSnapshot(collection(db,'messages'),{includeMetadataChanges:true},snap=>{
+    if(run!==siteSupportRun||!adminSession)return;
+    if(snap.metadata.fromCache||snap.metadata.hasPendingWrites){
+      liveStates.set(siteSupportLabel,'cache');liveBanner();
+      siteSupportStatus='بانتظار تأكيد الاتصال بخادم Firebase…';
+      if(!SITE_SUPPORT.length)renderSiteSupport();
+      return;
+    }
+    liveStates.set(siteSupportLabel,'ready');liveBanner();
+    const hadStatus=!!siteSupportStatus;
+    siteSupportStatus='';
+    if(loaded&&!snap.docChanges().length){if(hadStatus&&!SITE_SUPPORT.length)renderSiteSupport();return;}
+    loaded=true;
+    SITE_SUPPORT=snapshots(snap).sort((a,b)=>siteSupportTime(a)-siteSupportTime(b)||a.id.localeCompare(b.id));
+    renderSiteSupport();
+  },err=>{
+    if(run!==siteSupportRun||!adminSession)return;
+    liveStates.set(siteSupportLabel,'error');liveBanner();
+    resetSiteSupport(err.code==='permission-denied'
+      ?'Firestore رفض صلاحية قراءة رسائل الموقع لحساب المشرف (permission-denied).'
+      :'تعذّر تحميل رسائل دعم الموقع. تحقق من الاتصال ثم اضغط تحديث.');
+  });
+}
+function resetSiteSupport(status){SITE_SUPPORT=[];siteSupportStatus=status;renderSiteSupport();}
+function renderSiteSupport(){
+  $('siteSupportCount').textContent=SITE_SUPPORT.length?'('+SITE_SUPPORT.length+')':'';
+  if(siteChatMode&&curChatUid==='__site__')renderSiteChat();
+  if(!$('pg-sup').classList.contains('hidden'))loadSupport();
+}
+
+
+/* ================= الدعم — دردشات المستخدمين (نفس نظام دعم الموقع users/{uid}/support) ================= */
+const SUPPORT_CACHE=Object.create(null);
+const mKey=m=>{const t=m.ts;try{return t&&t.toDate?t.toDate().getTime():new Date(t).getTime()}catch(e){return 0}};
+function supportFor(uid){return SUPPORT.filter(m=>m.owner===uid).sort((a,b)=>mKey(a)-mKey(b));}
+window.loadSupport=function(refresh=false){
+  if(refresh===true&&adminSession){startSiteSupport();}
+  const el=$('supList'), out=[], groups=new Map();let unread=0;
+  for(const m of SUPPORT){if(!groups.has(m.owner))groups.set(m.owner,[]);groups.get(m.owner).push(m);}
+  for(const [uid,arr] of groups){
+    arr.sort((a,b)=>mKey(a)-mKey(b));
+    const u=USERS.find(x=>x.id===uid)||{id:uid};
+    const un=arr.filter(m=>(m.from==='user'||!m.from)&&!m.read).length;
+    unread+=un;out.push({u,last:arr[arr.length-1],un});
+  }
+  out.sort((a,b)=>mKey(b.last)-mKey(a.last));
+  const siteLast=SITE_SUPPORT[SITE_SUPPORT.length-1];
+  const siteUnread=SITE_SUPPORT.filter(m=>m.sender!=='op'&&!m.read).length;
+  const siteRow=siteLast?'<div class="supRow">'
+    +'<div class="av">🌐</div>'
+    +'<div class="inf" onclick="openSiteChat()"><div class="nm">دعم الموقع <span class="siteBadge"><svg viewBox="0 0 16 16"><path d="M8 1.5 10 3l2.5.2.8 2.3 1.7 1.8-1 2.3.2 2.5-2.3.8L8 14.5l-2.2-1.6-2.5-.2-.8-2.3L.8 8.6l1-2.3-.2-2.5 2.3-.8L8 1.5Z"/><path d="m5 8 2 2 4-4"/></svg>رسمي من الموقع</span></div>'
+    +'<div class="sb">'+esc(siteLast.type==='image'?'📷 صورة':siteLast.type==='audio'?'🎙 تسجيل صوتي':siteLast.content||'رسالة دعم') .slice(0,42)+'</div>'
+    +(siteUnread?'<span class="unB">'+siteUnread+'</span>':'')+'</div>'
+    +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0"><span class="tm">'+fmtD(siteLast.ts||siteLast.time)+'</span><button class="btn sm" onclick="openSiteChat()">💬 فتح المحادثة</button></div></div>':'';
+  el.innerHTML=siteRow+(out.length?out.map(o=>{
+    const em=o.u.email||o.u.name||'مستخدم';
+    const banned=!!o.u.banned;
+    return '<div class="supRow">'
+      +'<img class="assetIcon" src="https://i.ibb.co/C5MQbT8n/IMG.png" alt="مستخدم">'
+      +'<div class="inf" onclick="openChat(\''+esc(o.u.id)+'\')"><div class="nm">'+esc(em)+'</div>'
+      +'<div class="sb">'+esc(o.last.text||(o.last.image?'📷 صورة':(o.last.from==='admin'?'رد الدعم':'رسالة'))).slice(0,42)+'</div>'
+      +(o.un?'<span class="unB">'+o.un+'</span>':'')+'</div>'
+      +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">'
+      +'<span class="tm">'+fmtD(o.last.ts)+'</span>'
+      +'<button class="btn sm" onclick="openChat(\''+esc(o.u.id)+'\')">💬 فتح المحادثة</button>'
+      +'<button class="btn sm '+(banned?'ok':'bad')+'" onclick="banUser(\''+esc(o.u.id)+'\','+(banned?'false':'true')+')">'+(banned?'✓ فك الحظر':'⛔ حظر')+'</button>'
+      +'</div></div>';
+  }).join(''):(siteRow?'':emptyBox('لا توجد دردشات دعم بعد')));
+  const totalUnread=unread+siteUnread;const b=$('bdgSup');if(totalUnread>0){b.textContent=totalUnread>99?'99+':totalUnread;b.classList.remove('hidden')}else b.classList.add('hidden');
+};
+let curChatUid=null,siteChatMode=false;
+window.openSiteChat=function(){
+  closeModal();$('upView').classList.add('hidden');$('dtView').classList.add('hidden');
+  curChatUid='__site__';siteChatMode=true;
+  $('chatTitle').innerHTML='دعم الموقع <span class="siteBadge">✓ رسمي من الموقع</span>';
+  $('chatBanBtn').classList.add('hidden');$('chatTxt').placeholder='اكتب رد الموقع الرسمي...';
+  $('chatBody').replaceChildren();$('chatView').classList.remove('hidden');renderSiteChat();
+  for(const m of SITE_SUPPORT){if(m.sender!=='op'&&!m.read&&m.id){void updateDoc(doc(db,'messages',m.id),{read:true}).catch(()=>{});m.read=true;}}
+  loadSupport();
+};
+function renderSiteChat(){
+  if(!siteChatMode||curChatUid!=='__site__'||$('chatView').classList.contains('hidden'))return;
+  const el=$('chatBody');el.replaceChildren();
+  if(!SITE_SUPPORT.length){el.innerHTML=emptyBox(siteSupportStatus||'لا توجد رسائل بعد');return;}
+  SITE_SUPPORT.forEach(m=>{
+    const d=document.createElement('div');d.className='bub '+(m.sender==='op'?'adm':'usr');
+    const c=typeof m.content==='string'?m.content:'';
+    if(m.type==='image'&&/^data:image\/(?:png|jpe?g|gif|webp|avif|bmp|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/=]+$/i.test(c)){
+      const img=document.createElement('img');img.src=c;img.alt='صورة مرفقة';img.onclick=()=>openImgViewer(img.src);d.appendChild(img);
+    }else if(m.type==='audio'&&/^data:audio\//i.test(c)){
+      const a=document.createElement('audio');a.controls=true;a.src=c;a.style.maxWidth='100%';d.appendChild(a);
+    }else{const body=document.createElement('div');body.textContent=m.type==='image'?'صورة مرفقة':m.type==='audio'?'تسجيل صوتي':c;d.appendChild(body);}
+    const t=document.createElement('span');t.className='bt';t.textContent=m.ts?fmtD(m.ts):(m.time||'—');d.appendChild(t);
+    if(m.sender==='op'){const b=document.createElement('span');b.className='bt';b.textContent='✓ حساب رسمي من الموقع';d.appendChild(b);}
+    el.appendChild(d);
+  });el.scrollTop=el.scrollHeight;
+}
+window.openChat=async function(uid){
+  siteChatMode=false;$('chatBanBtn').classList.remove('hidden');$('chatTxt').placeholder='اكتب رد الدعم هنا...';
+  closeModal();$('upView').classList.add('hidden');$('dtView').classList.add('hidden');
+  const u=userOf(uid);
+  curChatUid=uid;
+  $('chatTitle').textContent=u.email||u.name||uid;
+  setChatBan(u);
+  $('chatBody').innerHTML=ldBox;
+  $('chatView').classList.remove('hidden');
+  loadChatMsgs(uid);
+};
+function setChatBan(u){const b=$('chatBanBtn');if(!b)return;b.textContent=u.banned?'✓ فك الحظر':'⛔ حظر';b.className='btn sm '+(u.banned?'ok':'bad');}
+window.chatBanToggle=function(){const u=userOf(curChatUid);if(!u.id)return;banUser(curChatUid,!u.banned)};
+const readInFlight=new Set();
+function loadChatMsgs(uid){
+  if(curChatUid!==uid||$('chatView').classList.contains('hidden'))return;
+  const arr=supportFor(uid),el=$('chatBody');
+  SUPPORT_CACHE[uid]=arr;
+  el.replaceChildren();
+  if(!arr.length)el.innerHTML=emptyBox('لا توجد رسائل في هذه المحادثة بعد');
+  else{arr.forEach(m=>el.appendChild(chatBubble(m)));el.scrollTop=el.scrollHeight;}
+  for(const m of arr){const key=uid+'/'+m.id;
+    if((m.from==='user'||!m.from)&&!m.read&&!readInFlight.has(key)){
+      readInFlight.add(key);
+      void updateDoc(doc(db,'users',uid,'support',m.id),{read:true}).catch(()=>{}).finally(()=>readInFlight.delete(key));
+    }
+  }
+}
+function chatBubble(m){
+  const d=document.createElement('div');
+  d.className='bub '+(m.from==='admin'?'adm':'usr');
+  d.dataset.msgId=m.id||'';
+  let h='';
+  if(m.image)h+='<img src="'+esc(m.image)+'" onclick="openImgViewer(this.src)">';
+  if(m.text)h+='<div class="msgText">'+esc(m.text)+'</div>';
+  h+='<span class="bt">'+fmtD(m.ts)+'</span>';
+  h+='<div class="msgActions"><button type="button" onclick="event.stopPropagation();editChatMsg(\''+esc(m.id||'')+'\')">تعديل</button><button type="button" onclick="event.stopPropagation();deleteChatMsg(\''+esc(m.id||'')+'\')">حذف</button></div>';
+  d.innerHTML=h;
+  d.onclick=function(){};
+  return d;
+}
+window.editChatMsg=async function(id){
+  if(!curChatUid||!id)return;
+  const m=(SUPPORT_CACHE[curChatUid]||[]).find(x=>x.id===id);
+  if(!m||!m.text)return;
+  const v=prompt('تعديل الرسالة',m.text);
+  if(v===null)return;
+  const text=v.trim();
+  if(!text)return toast('لا يمكن جعل الرسالة فارغة',false);
+  try{
+    await updateDoc(doc(db,'users',curChatUid,'support',id),{text:text,edited:true,editedAt:serverTimestamp()});
+    m.text=text;m.edited=true;
+    await loadChatMsgs(curChatUid);
+    toast('تم تعديل الرسالة ✓',true);
+  }catch(e){toast('فشل تعديل الرسالة',false);}
+};
+window.deleteChatMsg=async function(id){
+  if(!curChatUid||!id)return;
+  if(!confirm('هل تريد حذف هذه الرسالة؟'))return;
+  try{
+    await deleteDoc(doc(db,'users',curChatUid,'support',id));
+    SUPPORT_CACHE[curChatUid]=(SUPPORT_CACHE[curChatUid]||[]).filter(x=>x.id!==id);
+    await loadChatMsgs(curChatUid);
+    loadSupport();
+    toast('تم حذف الرسالة ✓',true);
+  }catch(e){toast('فشل حذف الرسالة',false);}
+};
+window.sendAdminMsg=async function(){
+  const i=$('chatTxt'),v=i.value.trim();
+  if(!v||!curChatUid)return;
+  if(siteChatMode&&curChatUid==='__site__'){
+    try{await addDoc(collection(db,'messages'),{sender:'op',type:'text',content:v,ts:serverTimestamp(),time:new Date().toISOString()});i.value='';toast('تم إرسال رد الموقع الرسمي.',true);}
+    catch(e){toast('فشل إرسال رد الموقع. تحقق من صلاحيات Firestore.',false);}
+    return;
+  }
+  i.value='';
+  try{await addDoc(collection(db,'users',curChatUid,'support'),{from:'admin',text:v,ts:serverTimestamp()})}catch(e){toast('فشل الإرسال',false);return;}
+  toast('تم إرسال الرد.',true);
+};
+window.closeChat=function(){$('chatView').classList.add('hidden');curChatUid=null;siteChatMode=false;$('chatBanBtn').classList.remove('hidden');$('chatTxt').placeholder='اكتب رد الدعم هنا...';loadSupport();};
+
+/* ================= ENTER ================= */
+function closeAdmin(){
+  adminSession=null;stopLive();stopSiteSupport();
+  $('siteSupport').open=false;resetSiteSupport('');
+  USERS=[];KYC={};DEPS=[];WDS=[];NTFS=[];LOGS=[];CONF_DEPS=[];RECH=[];LEGACY_KYC=[];VERIFY=[];CODES=[];LINKS=[];SUPPORT=[];SETTINGS={};ADDRS={};PLATFORM_ADDR={};
+  curProfile=null;curChatUid=null;shownDep=shownWd=shownRec=kycShown=kycEditing=null;dirtySettings.clear();
+  Object.keys(SUPPORT_CACHE).forEach(k=>delete SUPPORT_CACHE[k]);
+  ['dashUsers','dashPend','usersList','depList','wdList','kycList','ntfList','logList','signalCodesList','supList','upBody','dtBody','chatBody','chatTitle'].forEach(id=>{if($(id))$(id).replaceChildren();});
+  closeImgViewer();go('dash');$('loginWrap').classList.remove('hidden');$('app').classList.add('hidden');
+}
+function enterApp(){
+  $('loginWrap').classList.add('hidden');$('app').classList.remove('hidden');
+  $('dashUsers').innerHTML=ldBox;$('dashPend').innerHTML=ldBox;fillSettings();refreshAll();
+}
+let authEpoch=0;
+const ADMIN_EMAIL='05318352256cc@gmail.com';
+onIdTokenChanged(auth,async user=>{
+  const tick=++authEpoch;
+  if(!user){closeAdmin();return;}
+  const isAdmin=(user.email||'').trim().toLowerCase()===ADMIN_EMAIL;
+  if(tick!==authEpoch)return;
+  if(!isAdmin){
+    closeAdmin();
+    $('lgErr').textContent='هذا البريد الإلكتروني غير مخوّل للدخول إلى لوحة الإدارة.';
+    try{await signOut(auth);}catch(_e){}
+    return;
+  }
+  if(adminSession!==user.uid){closeAdmin();adminSession=user.uid;$('lgErr').textContent='';enterApp();}
+});
+</script>
+</body>
+</html>
