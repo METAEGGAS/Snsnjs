@@ -6,27 +6,37 @@
     <title>QUBIX Trading</title>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0b0e11; color: #eaecef; margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; }
+        
+        /* شاشة الدخول */
         #auth-screen { display: block; max-width: 400px; margin: 100px auto; background: #1e2329; padding: 30px; border-radius: 8px; text-align: center; }
         #auth-screen h2 { color: #fcd535; margin-bottom: 20px; }
         #auth-screen input { width: 90%; padding: 10px; margin: 10px 0; background: #2b3139; border: 1px solid #474d57; color: white; border-radius: 4px; }
         #auth-screen button { width: 48%; padding: 10px; margin-top: 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
         .btn-login { background: #2962FF; color: white; float: left; }
         .btn-register { background: #0ecb81; color: white; float: right; }
+
+        /* شاشة التداول */
         #trading-screen { display: none; flex-direction: column; height: 100%; }
         .top-bar { background: #1e2329; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2b3139; }
         .top-bar h1 { margin: 0; font-size: 20px; color: #fcd535; }
+        .balance-box { background: #2b3139; padding: 8px 15px; border-radius: 5px; font-weight: bold; color: #0ecb81; margin-left: 15px;}
         .logout-btn { background: #f6465d; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        
         .chart-area { flex: 1; position: relative; background: #1e2329; margin: 15px; border-radius: 8px; border: 1px solid #2b3139; overflow: hidden; }
         canvas { display: block; width: 100%; height: 100%; }
         .info-panel { position: absolute; top: 10px; left: 10px; background: rgba(30, 35, 41, 0.9); padding: 10px; border-radius: 5px; font-size: 14px; border: 1px solid #2b3139; }
+        .price-up { color: #0ecb81; } .price-down { color: #f6465d; }
+        
         .controls { background: #1e2329; padding: 20px; margin: 0 15px 15px 15px; border-radius: 8px; border: 1px solid #2b3139; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
         .input-group { display: flex; flex-direction: column; gap: 5px; }
         .input-group label { font-size: 12px; color: #848e9c; }
-        .input-group input, .input-group select { padding: 8px; background: #2b3139; border: 1px solid #474d57; color: white; border-radius: 4px; }
+        .input-group input, .input-group select { padding: 8px; background: #2b3139; border: 1px solid #474d57; color: white; border-radius: 4px; outline: none; }
         .trade-buttons { display: flex; gap: 10px; flex: 1; justify-content: flex-end; }
-        .btn { padding: 12px 30px; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .btn { padding: 12px 30px; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
         .btn-call { background: #0ecb81; color: white; }
+        .btn-call:hover { background: #0ea86a; }
         .btn-put { background: #f6465d; color: white; }
+        .btn-put:hover { background: #d63a4f; }
     </style>
 </head>
 <body>
@@ -41,17 +51,20 @@
 
     <div id="trading-screen">
         <div class="top-bar">
-            <h1>QUBIX</h1>
             <div>
-                <span id="user-email" style="margin-left: 15px; color: #848e9c;"></span>
+                <h1>QUBIX</h1>
+            </div>
+            <div style="display:flex; align-items:center;">
+                <div class="balance-box">الرصيد: <span id="user-balance">0.00</span> $</div>
+                <span id="user-email" style="margin-left: 15px; color: #848e9c; font-size: 14px;"></span>
                 <button class="logout-btn" onclick="logout()">خروج</button>
             </div>
         </div>
 
         <div class="chart-area">
             <div class="info-panel">
-                <div>الزوج: <span id="current-symbol">جاري التحميل...</span></div>
-                <div>السعر: <span id="current-price">-</span></div>
+                <div>الزوج: <span id="current-symbol" style="font-weight:bold; color:white;">جاري التحميل...</span></div>
+                <div>السعر: <span id="current-price" class="price-up">-</span></div>
             </div>
             <canvas id="chart"></canvas>
         </div>
@@ -59,24 +72,31 @@
         <div class="controls">
             <div class="input-group">
                 <label>الزوج</label>
-                <select id="symbol-select"><option value="">...</option></select>
+                <select id="symbol-select"><option value="">جاري التحميل...</option></select>
             </div>
             <div class="input-group">
                 <label>المبلغ ($)</label>
-                <input type="number" id="trade-amount" value="10">
+                <input type="number" id="trade-amount" value="10" min="1">
             </div>
             <div class="input-group">
                 <label>المدة</label>
-                <select id="trade-duration"><option value="10">10 ثواني</option><option value="60">دقيقة</option></select>
+                <select id="trade-duration">
+                    <option value="10">10 ثواني</option>
+                    <option value="30">30 ثانية</option>
+                    <option value="60">دقيقة</option>
+                </select>
             </div>
             <div class="trade-buttons">
-                <button class="btn btn-call" onclick="executeTrade('call')">صعود</button>
-                <button class="btn btn-put" onclick="executeTrade('put')">هبوط</button>
+                <button class="btn btn-call" onclick="executeTrade('call')">صعود (Call)</button>
+                <button class="btn btn-put" onclick="executeTrade('put')">هبوط (Put)</button>
             </div>
         </div>
     </div>
 
     <script type="module">
+        // ==========================================
+        // 1. إعدادات Firebase (تسجيل الدخول)
+        // ==========================================
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
@@ -99,6 +119,8 @@
                 document.getElementById('auth-screen').style.display = 'none';
                 document.getElementById('trading-screen').style.display = 'flex';
                 document.getElementById('user-email').textContent = user.email;
+                setTimeout(resizeCanvas, 100); // إعادة ضبط حجم الرسم البياني بعد إظهار الشاشة
+                connectWebSocket(); // تشغيل البث المباشر
             } else {
                 document.getElementById('auth-screen').style.display = 'block';
                 document.getElementById('trading-screen').style.display = 'none';
@@ -108,47 +130,205 @@
         window.register = async () => {
             const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
-            try {
-                await createUserWithEmailAndPassword(auth, email, password);
-                alert("تم إنشاء الحساب بنجاح!");
-            } catch (error) { alert("خطأ: " + error.message); }
+            try { await createUserWithEmailAndPassword(auth, email, password); alert("تم إنشاء الحساب!"); } 
+            catch (error) { alert("خطأ: " + error.message); }
         };
 
         window.login = async () => {
             const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
-            try {
-                await signInWithEmailAndPassword(auth, email, password);
-            } catch (error) { alert("خطأ في الدخول: " + error.message); }
+            try { await signInWithEmailAndPassword(auth, email, password); } 
+            catch (error) { alert("خطأ في الدخول: " + error.message); }
         };
 
         window.logout = () => signOut(auth);
     </script>
 
     <script>
-        // كود التداول والرسم البياني (بدون Type Module ليعمل مع الأزرار)
+        // ==========================================
+        // 2. إعدادات التداول والرسم البياني
+        // ==========================================
         const API_BASE_URL = "https://qubix-engine-new.05318352247aa.workers.dev";
-        let currentSymbol = "BTC/USDT", latestPrice = 0, candles = [];
+        
         const canvas = document.getElementById('chart');
         const ctx = canvas.getContext('2d');
-
-        // ... (ضع كود WebSocket والرسم البياني هنا، أو استخدم الكود السابق) ...
+        const chartArea = document.querySelector('.chart-area');
         
-        // دالة تنفيذ الصفقة
+        let currentSymbol = null;
+        let candles = [];
+        const maxCandles = 50;
+        let latestPrice = 0, previousPrice = 0;
+        let ws = null;
+
+        function resizeCanvas() {
+            canvas.width = chartArea.clientWidth;
+            canvas.height = chartArea.clientHeight;
+            drawChart();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawChart() {
+            if (!canvas.width || !canvas.height) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const padding = { top: 30, bottom: 30, left: 10, right: 80 };
+            const chartWidth = canvas.width - padding.left - padding.right;
+            const chartHeight = canvas.height - padding.top - padding.bottom;
+
+            // رسم الشبكة
+            ctx.strokeStyle = '#2b3139';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let i = 0; i <= 5; i++) {
+                const y = padding.top + (chartHeight / 5) * i;
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(canvas.width - padding.right, y);
+            }
+            ctx.stroke();
+
+            if (candles.length === 0) return;
+
+            let minPrice = Infinity, maxPrice = -Infinity;
+            candles.forEach(c => {
+                if (c.low < minPrice) minPrice = c.low;
+                if (c.high > maxPrice) maxPrice = c.high;
+            });
+
+            const priceRange = maxPrice - minPrice || 1;
+            minPrice -= priceRange * 0.1;
+            maxPrice += priceRange * 0.1;
+
+            const getY = (price) => padding.top + chartHeight - ((price - minPrice) / (maxPrice - minPrice)) * chartHeight;
+            const spacing = chartWidth / maxCandles;
+            const candleWidth = Math.max(2, Math.floor(spacing) - 2);
+
+            // رسم الشموع
+            candles.forEach((candle, index) => {
+                const x = padding.left + index * spacing + spacing / 2;
+                const isUp = candle.close >= candle.open;
+                const color = isUp ? '#0ecb81' : '#f6465d';
+
+                ctx.strokeStyle = color;
+                ctx.fillStyle = color;
+
+                ctx.beginPath();
+                ctx.moveTo(x, getY(candle.high));
+                ctx.lineTo(x, getY(candle.low));
+                ctx.stroke();
+
+                const openY = getY(candle.open);
+                const closeY = getY(candle.close);
+                const topY = Math.min(openY, closeY);
+                const height = Math.max(1, Math.abs(openY - closeY));
+
+                ctx.fillRect(x - candleWidth / 2, topY, candleWidth, height);
+            });
+
+            // رسم السعر الحالي
+            const last = candles[candles.length - 1];
+            const lastY = getY(last.close);
+            const lastColor = last.close >= last.open ? '#0ecb81' : '#f6465d';
+
+            ctx.fillStyle = lastColor;
+            ctx.fillRect(canvas.width - padding.right, lastY - 12, padding.right, 24);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
+        }
+
+        // الاتصال بالبث المباشر
+        function connectWebSocket() {
+            if (ws) ws.close();
+            
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+            const wsHost = API_BASE_URL.replace('https://', '').replace('http://', '');
+            ws = new WebSocket(`${wsProtocol}${wsHost}/api/market/live`);
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+
+                // تعبئة القائمة عند أول اتصال
+                if (document.getElementById('symbol-select').options.length <= 1 && data.pairs) {
+                    const select = document.getElementById('symbol-select');
+                    select.innerHTML = '';
+                    data.pairs.forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.symbol; opt.textContent = p.symbol;
+                        select.appendChild(opt);
+                    });
+                    currentSymbol = data.pairs[0].symbol;
+                    select.value = currentSymbol;
+                }
+
+                if (!currentSymbol) return;
+                const pairData = data.pairs.find(p => p.symbol === currentSymbol);
+                if (!pairData) return;
+
+                // تحديث الأسعار
+                previousPrice = latestPrice;
+                latestPrice = pairData.lastPrice;
+
+                // تحديث واجهة السعر
+                document.getElementById('current-symbol').textContent = currentSymbol;
+                const priceEl = document.getElementById('current-price');
+                priceEl.textContent = latestPrice.toFixed(4);
+                
+                if (latestPrice > previousPrice) priceEl.className = 'price-up';
+                else if (latestPrice < previousPrice) priceEl.className = 'price-down';
+
+                // تحديث الشموع
+                const currentTime = pairData.timestamp;
+                const bucketTime = Math.floor(currentTime / 5000) * 5000; // فريم 5 ثواني
+
+                const currentCandle = candles[candles.length - 1];
+                
+                if (!currentCandle || bucketTime > currentCandle.timestamp) {
+                    candles.push({ open: latestPrice, high: latestPrice, low: latestPrice, close: latestPrice, timestamp: bucketTime });
+                    if (candles.length > maxCandles) candles.shift();
+                } else {
+                    currentCandle.close = latestPrice;
+                    currentCandle.high = Math.max(currentCandle.high, latestPrice);
+                    currentCandle.low = Math.min(currentCandle.low, latestPrice);
+                }
+
+                drawChart();
+            };
+        }
+
+        // تغيير الزوج
+        document.getElementById('symbol-select').addEventListener('change', (e) => {
+            currentSymbol = e.target.value;
+            candles = []; 
+            drawChart();
+        });
+
+        // ==========================================
+        // 3. تنفيذ الصفقة
+        // ==========================================
         async function executeTrade(direction) {
             const user = window.firebaseAuth.currentUser;
             if (!user) return alert("يجب تسجيل الدخول أولاً");
 
-            const token = await user.getIdToken(); // جلب البطاقة
+            const token = await user.getIdToken();
             const amount = parseFloat(document.getElementById('trade-amount').value);
             const duration = parseInt(document.getElementById('trade-duration').value);
+            
+            if (!currentSymbol) return alert("اختر الزوج أولاً");
+            if (amount <= 0) return alert("أدخل مبلغاً صحيحاً");
+
+            const btn = direction === 'call' ? document.querySelector('.btn-call') : document.querySelector('.btn-put');
+            const originalText = btn.textContent;
+            btn.textContent = "..."; btn.disabled = true;
 
             try {
                 const response = await fetch(`${API_BASE_URL}/api/trade/open`, {
                     method: 'POST',
                     headers: { 
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}` // إرسال البطاقة
+                        'Authorization': `Bearer ${token}`
                     },
                     body: JSON.stringify({
                         symbol: currentSymbol,
@@ -160,10 +340,17 @@
                 });
 
                 const data = await response.json();
-                if (data.success) alert("✅ تم فتح الصفقة!");
-                else alert("❌ فشل: " + data.error);
-
-            } catch (e) { alert("خطأ في الاتصال"); }
+                
+                if (data.success) {
+                    alert(`✅ تم فتح الصفقة!\nالمبلغ: $${amount}\nالمدة: ${duration} ثانية`);
+                } else {
+                    alert(`❌ فشل: ${data.error}`);
+                }
+            } catch (e) {
+                alert("حدث خطأ في الاتصال بالسيرفر");
+            } finally {
+                btn.textContent = originalText; btn.disabled = false;
+            }
         }
     </script>
 </body>
