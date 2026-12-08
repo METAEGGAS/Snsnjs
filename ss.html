@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QUBIX — اختبار مصدر الأسعار</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e17;--panel:#141a28;--line:#273147;--muted:#91a0b8;--cyan:#39d5e8;--green:#20c997;--red:#ff657a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf3ff;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:18px 16px;border-bottom:1px solid var(--line);background:#101625;position:sticky;top:0;z-index:2}
+h1{font-size:19px;margin:0 0 5px}small,.muted{color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:14px;display:grid;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;min-width:0}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+button,select,input{background:#0d1320;color:#edf3ff;border:1px solid #34415b;border-radius:9px;padding:10px;font:inherit;min-width:0}
+button{cursor:pointer;background:#123440;border-color:#176173;font-weight:650}button.secondary{background:#20283a;border-color:#39465f}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.dot{width:9px;height:9px;border-radius:50%;background:#77849b;display:inline-block}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}.dot.wait{background:#f4bd50}
+.price{font-size:clamp(27px,6vw,42px);font-weight:750;letter-spacing:.4px;direction:ltr;text-align:right}
+.change{font-weight:700}.up{color:var(--green)}.down{color:var(--red)}
+canvas{width:100%;height:330px;display:block;background:#0b111d;border-radius:10px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.metric{background:#0e1421;padding:10px;border-radius:9px;min-width:0}.metric b{display:block;margin-top:4px;direction:ltr;overflow-wrap:anywhere}
+#assets{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;max-height:260px;overflow:auto}
+.asset{padding:9px;background:#0e1421;border:1px solid #26334a;border-radius:9px;cursor:pointer;text-align:right}.asset.active{border-color:var(--cyan);background:#102733}.asset b{display:block;direction:ltr;text-align:left}.asset small{font-size:11px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b111d;border-radius:9px;padding:10px;max-height:190px;overflow:auto;color:#bdcbe0;font-size:11px;direction:ltr;text-align:left}
+#log{max-height:180px;overflow:auto;font:12px ui-monospace,monospace;direction:ltr;text-align:left;color:#b9c7dc}
+.logline{padding:4px 0;border-bottom:1px solid #202a3b}
+.note{line-height:1.7;color:#c0cbe0;font-size:12px}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,1fr)}canvas{height:270px}}
+</style>
+</head>
+<body>
+<header>
+ <h1>QUBIX — اختبار بث الأسعار والشموع</h1>
+ <small>اتصال قراءة فقط بمسارات السوق المذكورة في تقرير الفحص</small>
+ <div class="status"><span class="dot wait" id="liveDot"></span><span id="liveState">لم يبدأ الاتصال</span><span class="muted" id="lastUpdate"></span></div>
+</header>
+<main>
+ <section class="panel">
+  <div class="row">
+   <div style="flex:2"><label class="muted">عنوان مصدر الأسعار</label><input id="base" value="https://preview-cmwm74s093cc7v301nnqvhid3-web.iqx.dev" dir="ltr"></div>
+   <div><label class="muted">الزوج</label><select id="symbol"><option>EURUSD</option><option>EURUSD_otc</option><option>BTCUSDT</option></select></div>
+   <div><label class="muted">الفريم</label><select id="tf"><option value="5s">5s</option><option value="10s">10s</option><option value="15s">15s</option><option value="30s">30s</option><option value="1m" selected>1m</option><option value="5m">5m</option><option value="15m">15m</option><option value="1h">1h</option></select></div>
+  </div>
+  <div class="row" style="margin-top:9px">
+   <button id="connect">اتصال / إعادة اتصال</button><button class="secondary" id="disconnect">إيقاف البث</button><button class="secondary" id="reload">إعادة تحميل الشموع</button>
+  </div>
+  <p class="note">لا توجد مفاتيح أو عمليات تداول. الصفحة تحاول قراءة /api/market/assets و /api/market/history و /api/market/live. قد يمنع المتصفح الاتصال بسبب CORS أو قد يتطلب الخادم معاملات مختلفة؛ عندها ستظهر رسالة الخطأ هنا.</p>
+ </section>
+ <section class="panel">
+  <div class="row" style="align-items:flex-end">
+   <div><div class="muted" id="symbolName">EURUSD</div><div class="price" id="price">—</div><div id="delta" class="change muted">بانتظار أول تحديث</div></div>
+   <div class="metrics">
+    <div class="metric"><small>Open</small><b id="o">—</b></div><div class="metric"><small>High</small><b id="h">—</b></div>
+    <div class="metric"><small>Low</small><b id="l">—</b></div><div class="metric"><small>Close</small><b id="c">—</b></div>
+   </div>
+  </div>
+  <div style="margin-top:12px"><canvas id="chart" width="1100" height="380"></canvas></div>
+  <div class="status"><span class="muted" id="candleState">لم يتم تحميل التاريخ بعد</span><span class="muted" id="count"></span></div>
+ </section>
+ <section class="panel">
+  <div class="row"><div><b>الأزواج المتاحة من الكتالوج</b><div class="muted">اضغط على أي زوج لاختياره</div></div><button class="secondary" id="assetsBtn" style="flex:0 0 auto">تحديث القائمة</button></div>
+  <div id="assets" style="margin-top:10px"><div class="muted">لم يتم تحميل قائمة الأزواج</div></div>
+ </section>
+ <section class="panel">
+  <b>سجل الاتصال والتشخيص</b><div id="log" style="margin-top:8px"></div>
+  <details style="margin-top:10px"><summary class="muted">عرض آخر استجابة خام</summary><pre id="raw">لا توجد استجابة بعد</pre></details>
+ </section>
+</main>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ let es=null, candles=[], lastPrice=null, selected='EURUSD', assets=[];
+ const log=(s)=>{const d=document.createElement('div');d.className='logline';d.textContent=new Date().toLocaleTimeString()+'  '+s;$('log').prepend(d)};
+ const base=()=> $('base').value.trim().replace(/\/+$/,'');
+ const url=(p)=>base()+p;
+ const dot=(state,msg)=>{$('liveDot').className='dot '+state;$('liveState').textContent=msg};
+ const fmt=n=>Number.isFinite(Number(n))?Number(n).toFixed(selected.includes('BTC')?2:5):'—';
+ function pickArray(x){
+  if(Array.isArray(x))return x;
+  if(!x||typeof x!=='object')return [];
+  for(const k of ['assets','data','results','items','symbols','candles','history','bars'])if(Array.isArray(x[k]))return x[k];
+  return [];
+ }
+ function normCandle(x){
+  if(Array.isArray(x)&&x.length>=5)return {time:+x[0],open:+x[1],high:+x[2],low:+x[3],close:+x[4]};
+  if(!x||typeof x!=='object')return null;
+  const get=(...ks)=>{for(const k of ks)if(x[k]!==undefined)return x[k]};
+  let t=get('time','timestamp','t','start','openTime');
+  if(typeof t==='string'&&!/^\d+(\.\d+)?$/.test(t))t=Date.parse(t)/1000;
+  t=+t;if(t>1e12)t/=1000;
+  const c={time:t,open:+get('open','o'),high:+get('high','h'),low:+get('low','l'),close:+get('close','c')};
+  return Object.values(c).every(Number.isFinite)?c:null;
+ }
+ function draw(){
+  const cv=$('chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='#0b111d';ctx.fillRect(0,0,w,h);
+  if(!candles.length){ctx.fillStyle='#8492aa';ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillText('بانتظار بيانات الشموع',w/2,h/2);return}
+  const data=candles.slice(-100),vals=data.flatMap(x=>[x.high,x.low]).filter(Number.isFinite);
+  let min=Math.min(...vals),max=Math.max(...vals);if(max===min){max+=.0001;min-=.0001}
+  const pad=(max-min)*.12;min-=pad;max+=pad;
+  const y=v=>h-24-(v-min)/(max-min)*(h-48),step=(w-55)/Math.max(data.length,1),body=Math.max(2,Math.min(10,step*.62));
+  ctx.strokeStyle='#202c40';ctx.lineWidth=1;
+  for(let i=0;i<5;i++){let yy=24+i*(h-48)/4;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke()}
+  data.forEach((d,i)=>{let x=35+i*step+step/2,up=d.close>=d.open;ctx.strokeStyle=up?'#20c997':'#ff657a';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y(d.high));ctx.lineTo(x,y(d.low));ctx.stroke();let top=y(Math.max(d.open,d.close)),bot=y(Math.min(d.open,d.close));ctx.fillRect(x-body/2,top,body,Math.max(1,bot-top))});
+  ctx.fillStyle='#91a0b8';ctx.font='12px sans-serif';ctx.textAlign='left';ctx.fillText(max.toFixed(selected.includes('BTC')?2:5),5,15);ctx.fillText(min.toFixed(selected.includes('BTC')?2:5),5,h-5);
+ }
+ function updatePrice(p){
+  if(!Number.isFinite(+p))return;
+  lastPrice=+p;$('price').textContent=fmt(lastPrice);$('lastUpdate').textContent='آخر تحديث: '+new Date().toLocaleTimeString();
+  if(candles.length){
+   const d=candles[candles.length-1];d.close=lastPrice;d.high=Math.max(d.high,lastPrice);d.low=Math.min(d.low,lastPrice);
+   $('o').textContent=fmt(d.open);$('h').textContent=fmt(d.high);$('l').textContent=fmt(d.low);$('c').textContent=fmt(d.close);draw();
+  }
+ }
+ function findPrice(obj){
+  if(!obj||typeof obj!=='object')return null;
+  const direct=obj[selected]??obj.prices?.[selected]??obj.data?.[selected]??obj.price;
+  if(typeof direct==='number'||typeof direct==='string')return +direct;
+  if(direct&&typeof direct==='object')return +(direct.price??direct.last??direct.close??direct.value);
+  for(const k of ['prices','data','ticks','updates'])if(obj[k]&&typeof obj[k]==='object'){const p=findPrice(obj[k]);if(p!==null)return p}
+  if(obj.symbol===selected||obj.asset===selected||obj.pair===selected)return +(obj.price??obj.last??obj.close??obj.value);
+  return null;
+ }
+ async function loadAssets(){
+  try{
+   const r=await fetch(url('/api/market/assets'),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
+   const j=await r.json();$('raw').textContent=JSON.stringify(j,null,2).slice(0,12000);assets=pickArray(j);
+   if(!assets.length&&j&&typeof j==='object')assets=Object.entries(j).filter(([k,v])=>v&&typeof v==='object').map(([symbol,v])=>({symbol,...v}));
+   $('assets').innerHTML='';
+   assets.forEach(a=>{
+    const sym=String(a.symbol??a.id??a.asset??a.ticker??a.name??'').trim();if(!sym)return;
+    const el=document.createElement('button');el.className='asset'+(sym===selected?' active':'');el.innerHTML='<b></b><small></small>';
+    el.querySelector('b').textContent=sym;el.querySelector('small').textContent=[a.category??a.type??'',a.source??a.feed??''].filter(Boolean).join(' · ')||'أداة سوق';
+    el.onclick=()=>{selected=sym;$('symbol').value=sym;$('symbolName').textContent=sym;connectHistory();connectLive();renderAssets()};$('assets').append(el);
+   });
+   log('تم تحميل الكتالوج: '+assets.length+' عنصر');if(!assets.length)log('وصل رد الكتالوج لكن لم أتعرف على شكل قائمة الأدوات');
+  }catch(e){log('فشل تحميل الكتالوج: '+e.message);$('assets').innerHTML='<span class="muted">تعذر جلب قائمة الأزواج — راجع CORS وسجل الأخطاء</span>'}
+ }
+ function renderAssets(){document.querySelectorAll('.asset').forEach(el=>el.classList.toggle('active',el.querySelector('b')?.textContent===selected))}
+ async function connectHistory(){
+  candles=[];draw();$('candleState').textContent='جارٍ تحميل الشموع…';
+  // نجرّب أسماء معاملات شائعة لأن تقرير الفحص لم يحدد مخطط معاملات endpoint.
+  const attempts=[
+   `?symbol=${encodeURIComponent(selected)}&timeframe=${encodeURIComponent($('tf').value)}&limit=1500`,
+   `?asset=${encodeURIComponent(selected)}&interval=${encodeURIComponent($('tf').value)}&limit=1500`,
+   `?pair=${encodeURIComponent(selected)}&tf=${encodeURIComponent($('tf').value)}&limit=1500`
+  ];
+  let lastErr;
+  for(const q of attempts){
+   try{
+    const r=await fetch(url('/api/market/history'+q),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
+    const j=await r.json();$('raw').textContent=JSON.stringify(j,null,2).slice(0,12000);
+    const arr=pickArray(j).map(normCandle).filter(Boolean).sort((a,b)=>a.time-b.time);
+    if(arr.length){candles=arr;$('candleState').textContent='تم تحميل '+arr.length+' شمعة تاريخية';$('count').textContent='المصدر: history';const d=candles.at(-1);$('o').textContent=fmt(d.open);$('h').textContent=fmt(d.high);$('l').textContent=fmt(d.low);$('c').textContent=fmt(d.close);draw();log('التاريخ: '+arr.length+' شمعة — '+q);return}
+    lastErr='رد ناجح لكن لم أتعرف على بنية الشموع';
+   }catch(e){lastErr=e.message}
+  }
+  $('candleState').textContent='تعذر تحميل الشموع: '+(lastErr||'لا توجد بيانات');log('فشل التاريخ: '+lastErr);draw();
+ }
+ function connectLive(){
+  if(es){es.close();es=null}
+  try{
+   const symbols=[selected,'EURUSD','EURUSD_otc','BTCUSDT'].filter((v,i,a)=>a.indexOf(v)===i);
+   const liveUrl=url('/api/market/live')+'?symbols='+encodeURIComponent(symbols.join(','));
+   es=new EventSource(liveUrl);dot('wait','جاري الاتصال ببث SSE…');log('فتح SSE: '+liveUrl);
+   es.onopen=()=>{dot('ok','اتصال SSE مفتوح') ;log('SSE connected')};
+   es.onerror=()=>{dot('bad','خطأ/إعادة محاولة في بث SSE');log('SSE error — قد يكون CORS أو انقطاعًا أو صيغة اتصال مختلفة')};
+   es.onmessage=e=>{try{const j=JSON.parse(e.data);$('raw').textContent=JSON.stringify(j,null,2).slice(0,12000);const p=findPrice(j);if(p!==null&&Number.isFinite(p))updatePrice(p);else if(j.type==='ready')log('وصلت رسالة ready من الخادم');else log('وصلت رسالة SSE لكن لم أتعرف على حقل السعر');}catch(err){log('رسالة SSE غير قابلة للتحليل: '+err.message)}};
+   ['tick','price','market','update'].forEach(type=>es.addEventListener(type,e=>{try{const j=JSON.parse(e.data);const p=findPrice(j);if(p!==null)updatePrice(p)}catch(_){}}));
+  }catch(e){dot('bad','تعذر إنشاء اتصال SSE');log('SSE: '+e.message)}
+ }
+ function start(){selected=$('symbol').value;$('symbolName').textContent=selected;loadAssets();connectHistory();connectLive()}
+ $('connect').onclick=start;$('disconnect').onclick=()=>{if(es)es.close();es=null;dot('bad','تم إيقاف البث يدويًا');log('تم إيقاف SSE')};
+ $('reload').onclick=connectHistory;$('assetsBtn').onclick=loadAssets;
+ $('symbol').onchange=()=>{selected=$('symbol').value;$('symbolName').textContent=selected;renderAssets();connectHistory();connectLive()};
+ $('tf').onchange=connectHistory;
+ draw();start();
+})();
+</script>
+</body></html>
