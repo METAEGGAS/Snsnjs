@@ -1,3 +1,4 @@
+ 
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -112,7 +113,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, where, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAe_j-H9aBUbqG2tdEeyotuMv-Q65NdiTc",
@@ -135,10 +136,7 @@
         let tradesUnsubscribe = null;
         window.processedTrades = new Set();
 
-        const INITIAL_BALANCE = 15000;
-        const WELCOME_FLAG = "welcomeBonusGranted";
-
-        onAuthStateChanged(auth, async (user) => {
+        onAuthStateChanged(auth, (user) => {
             if (user) {
                 document.getElementById('auth-screen').style.display = 'none';
                 document.getElementById('trading-screen').style.display = 'flex';
@@ -148,7 +146,6 @@
                 
                 startBalanceListener(user.uid);
                 startTradesListener(user.uid);
-                await grantWelcomeBonus(user);
             } else {
                 document.getElementById('auth-screen').style.display = 'block';
                 document.getElementById('trading-screen').style.display = 'none';
@@ -156,34 +153,6 @@
                 if (tradesUnsubscribe) tradesUnsubscribe();
             }
         });
-
-        async function grantWelcomeBonus(user) {
-            try {
-                const userRef = doc(db, "users", user.uid);
-                const userSnap = await getDoc(userRef);
-                if (userSnap.exists()) {
-                    const data = userSnap.data();
-                    if (!data[WELCOME_FLAG]) {
-                        const currentBalance = data.balance || 0;
-                        await setDoc(userRef, {
-                            balance: currentBalance + INITIAL_BALANCE,
-                            email: user.email || data.email || "",
-                            [WELCOME_FLAG]: true,
-                            createdAt: data.createdAt || Date.now()
-                        }, { merge: true });
-                    }
-                } else {
-                    await setDoc(userRef, {
-                        balance: INITIAL_BALANCE,
-                        email: user.email || "",
-                        [WELCOME_FLAG]: true,
-                        createdAt: Date.now()
-                    }, { merge: true });
-                }
-            } catch (e) {
-                console.error("خطأ في منح رصيد الترحيب:", e);
-            }
-        }
 
         window.register = async () => {
             const email = document.getElementById('email').value;
