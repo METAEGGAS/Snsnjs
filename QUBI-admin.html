@@ -1,19 +1,28 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>QUBI | لوحة الإدارة</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0a1018;color:#eaf2fb;--edge:#314156;--muted:#aebed2;--accent:#82e8ba}*{box-sizing:border-box}body{margin:0}main{max-width:1150px;margin:auto;padding:clamp(14px,4vw,42px)}header,.line{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}small,.muted{color:var(--muted)}h1,h2,h3{margin:.45em 0}section,details,article{border:1px solid var(--edge);border-radius:12px;background:#111b28;padding:16px;margin:12px 0}details details,article{background:#0e1722}summary{cursor:pointer}input,button,textarea,select{font:inherit;border-radius:7px;border:1px solid var(--edge);padding:8px 11px;background:#0a131f;color:inherit}input,textarea{max-width:100%}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.5;cursor:wait}.primary{background:var(--accent);color:#092318;font-weight:bold}.danger{border-color:#ad6161;color:#ffb5b5}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px}.metric{padding:9px;background:#0b1520;border-radius:8px}.metric strong{display:block;font-size:1.15em;color:var(--accent)}.scroll{overflow:auto}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--edge);padding:8px;text-align:start;overflow-wrap:anywhere}pre,code{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}pre{max-height:350px;overflow:auto}textarea{width:100%;min-height:100px;direction:ltr;font-family:monospace}.error{color:#ffb5b5}#status{min-height:1.6em}a{color:var(--accent)}[hidden]{display:none!important}
+
+:root{--edge:#314560;--accent:#86f0c9;background:#08111d;font-family:"Noto Sans Arabic",system-ui,sans-serif}body{min-height:100vh;background:radial-gradient(ellipse at 85% 0,#1c3e54 0,transparent 47%),radial-gradient(ellipse at 0 20%,#25214b 0,transparent 38%),#08111d}main>header{padding:clamp(17px,3vw,30px);border:1px solid #3a5670;border-radius:20px;background:linear-gradient(145deg,#20374c,#101c2d 72%);box-shadow:0 12px 28px #0005,inset 0 1px #ffffff28}main>header small{color:var(--accent)}main>header h1{margin-block-end:0}main :is(section,details,article){background:linear-gradient(145deg,#182941,#0d1828 66%);box-shadow:0 8px 24px #0003,inset 0 1px #ffffff12}main :is(input,button,textarea,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}.primary{background:linear-gradient(145deg,#a1f9de,#51cbaa);box-shadow:0 4px 0 #226b61;color:#07261d}.primary:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 #226b61}#rankPanel{padding:clamp(15px,3vw,28px);border-radius:20px;background:linear-gradient(155deg,#243d56,#111c2e 40%,#101c2d);box-shadow:0 10px 0 #0a1322,0 22px 38px #0006,inset 0 1px #ffffff28;margin-block-end:26px}#rankPanel .rank-kicker{color:var(--accent);font-weight:700}#rankFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;margin:12px 0 15px;padding:0;border:0;min-width:0}#rankFields legend{padding:0;margin-bottom:8px;font-weight:750}#rankFields label{display:grid;gap:5px;min-width:0}#rankFields :is(input,select){width:100%;min-height:40px}#rankPanel .rank-tools{margin:15px 0 10px;justify-content:space-between}#rankPanel .rank-scroll{border:1px solid var(--edge);border-radius:12px;background:#0a1423}#rankPanel table{min-width:590px}#rankPanel th{color:#d5e5fb;background:#1b2c42}#rankPanel td bdi{display:inline-flex;gap:7px;align-items:center}#rankPanel tbody tr:last-child td{border-bottom:0}
 </style><main><header><div><small>QUBI · الإدارة</small><h1>لوحة تحكم الحسابات</h1></div><button id="logout" hidden>خروج الإدارة</button></header>
 <p id="status" role="status" aria-live="polite"></p>
 <section id="login"><h2>دخول الإدارة</h2><p class="muted">استخدم حساب Firebase الحالي. كلمة المرور غير مضمنة في الملف.</p><form id="loginForm" class="line"><input id="email" aria-label="بريد الإدارة" dir="ltr" type="email" autocomplete="username" readonly value="05318352256cc@gmail.com"><input id="password" aria-label="كلمة المرور" type="password" autocomplete="current-password" placeholder="كلمة مرور الحساب الحالية" required><button class="primary">دخول</button></form></section>
 <div id="panel" hidden><section><div class="line"><input id="search" aria-label="بحث" type="search" placeholder="البريد أو UID أو الاسم"><button id="load">تحديث الحسابات</button><small id="count"></small></div><div class="scroll"><table><thead><tr><th>الاسم</th><th>البريد</th><th>UID</th><th>الإجراء</th></tr></thead><tbody id="results"></tbody></table></div><div class="line"><button id="prev">السابق</button><small id="page"></small><button id="next">التالي</button></div></section><div id="detail"></div>
-<section aria-labelledby="rankTitle">
-  <h2 id="rankTitle">حسابات الصدارة الافتراضية</h2>
-  <p class="muted">تظهر في قسم مستقل داخل صفحة الصدارة، بعلامة واضحة أنها افتراضية. البيانات للعرض فقط ولا تنشئ حساب تداول أو تغيّر أي رصيد أو صفقة.</p>
-  <form id="rankForm" class="line"><label for="rankName">الاسم <input id="rankName" required type="text" maxlength="60" autocomplete="off"></label><label for="rankAmount">المبلغ ($) <input id="rankAmount" required type="number" dir="ltr" inputmode="decimal" min="0" max="1000000000" step="0.01"></label><label for="rankRate">نسبة الربح (%) <input id="rankRate" required type="number" dir="ltr" inputmode="decimal" min="0" max="100000" step="0.01"></label><label for="rankProfit">الربح ($) <input id="rankProfit" required type="number" dir="ltr" inputmode="decimal" min="0" max="1000000000" step="0.01"></label><label for="rankBest">أفضل صفقة ($) <input id="rankBest" required type="number" dir="ltr" inputmode="decimal" min="0" max="1000000000" step="0.01"></label><button class="primary" id="rankSave">إضافة إلى الصدارة</button></form>
-  <div class="line"><button type="button" id="rankReload">تحديث القائمة</button><small id="rankStatus" role="status" aria-live="polite"></small></div>
-  <div class="scroll"><table><thead><tr><th scope="col">الاسم</th><th scope="col">المبلغ ($)</th><th scope="col">نسبة الربح (%)</th><th scope="col">الربح ($)</th><th scope="col">أفضل صفقة ($)</th></tr></thead><tbody id="rankRows"></tbody></table></div>
+<section id="rankPanel" aria-labelledby="rankTitle">
+  <small class="rank-kicker">إدارة الصدارة</small><h2 id="rankTitle">حسابات الصدارة الافتراضية</h2>
+  <p class="muted">تظهر مع الحسابات الأخرى مرتّبة حسب الربح بالدولار، بوسم «محاكاة». لا تغيّر الأرصدة أو الصفقات.</p>
+  <form id="rankForm"><fieldset id="rankFields"><legend id="rankMode">إضافة حساب</legend>
+    <label for="rankName">الاسم<input id="rankName" required type="text" maxlength="60" autocomplete="off"></label>
+    <label for="rankIcon">الأيقونة<select id="rankIcon" required></select></label>
+    <label for="rankRate">نسبة الصفقات الرابحة (%)<input id="rankRate" required type="number" dir="ltr" inputmode="decimal" min="0" max="100" step="0.01"></label>
+    <label for="rankProfit">الربح ($)<input id="rankProfit" required type="number" dir="ltr" inputmode="decimal" min="0" max="1000000000" step="0.01"></label>
+    <label for="rankTotal">إجمالي الصفقات<input id="rankTotal" required type="number" dir="ltr" inputmode="numeric" min="0" max="1000000000" step="1"></label>
+  </fieldset><div class="line"><button type="submit" class="primary" id="rankSave">إضافة إلى الصدارة</button><button type="button" id="rankCancel" hidden>إلغاء التعديل</button></div></form>
+  <div class="line rank-tools"><h3>الحسابات التي تم إنشاؤها</h3><button type="button" id="rankReload">تحديث القائمة</button></div>
+  <p id="rankStatus" class="muted" role="status" aria-live="polite"></p>
+  <div class="scroll rank-scroll"><table><thead><tr><th scope="col">الحساب</th><th scope="col">نسبة الصفقات الرابحة</th><th scope="col">الربح ($)</th><th scope="col">إجمالي الصفقات</th><th scope="col">الإجراء</th></tr></thead><tbody id="rankRows"></tbody></table></div>
 </section>
 </div>
-<details id="setup"><summary>إعداد Firebase لأول مرة</summary><ol><li>استضف الملفين على HTTPS. في Firebase Console افتح Authentication → Users وانسخ UID للحساب <bdi>05318352256cc@gmail.com</bdi> بعد التأكد أنه حساب الإدارة المقصود.</li><li>أدخل UID هنا لتجهيز مقتطف القواعد. لا تضع كلمة مرور أو مفتاح خدمة في أي ملف. استخدم نسخة احتياطية من قواعدك الحالية، ثم أضف المقتطف داخل <code>match /databases/{database}/documents</code> في Firestore Rules؛ لا تستبدل القواعد كاملة.</li><li>في كل قاعدة حالية تسمح للمستخدم بقراءة أو كتابة ملفه أو سجلاته، أضف <code>&amp;&amp; qxSessionCurrent(uid)</code> إلى شرط المالك مع الإبقاء على بقية القيود. استخدم اسم متغيّر UID من قاعدتك. راجع القواعد المتداخلة العامة أيضًا: أي سماح آخر قد يتجاوز المنع. اختبر المستخدم العادي والإدارة والجلسة القديمة في المحاكي قبل نشر القواعد.</li><li>انشر نسخة المنصة المعدلة بعد نشر القواعد. تسجيل الخروج يمنع وصول الجلسات القديمة إلى المسارات المحمية ويسجل خروجها من هذه النسخة عند اتصالها. لا يلغي رموز Firebase Auth نفسها ولا يمنع تسجيل دخول جديد.</li><li>لقسم الصدارة الافتراضية، أضف قاعدة <code>match /qxVirtualLeaderboard/{id}</code> من المقتطف مرة واحدة، ثم انشر ملف المنصة المعدل. إذا كانت دالتا الإدارة والجلسة منشورتين بالفعل فلا تكررهما. تأكد من عدم وجود قاعدة عامة تمنح مسارات الصدارة كتابة أوسع.</li></ol><div class="line"><label for="uid">UID للإدارة</label><input id="uid" dir="ltr" autocomplete="off" placeholder="الصق UID من Firebase"><button id="copy">نسخ المقتطف</button></div><pre id="rules"></pre><small>لوحة الاختبار تقرأ ملفات Firestore الموجودة؛ الحسابات المسجلة في Authentication دون ملف في users لا تظهر. الأرصدة والصفقات في المنصة الأصلية تتضمن مسار محاكاة من المتصفح، ولا تعتمد هذه اللوحة لتسوية أموال حقيقية.</small></details>
+<details id="setup"><summary>إعداد Firebase لأول مرة</summary><ol><li>استضف الملفين على HTTPS. في Firebase Console افتح Authentication → Users وانسخ UID للحساب <bdi>05318352256cc@gmail.com</bdi> بعد التأكد أنه حساب الإدارة المقصود.</li><li>أدخل UID هنا لتجهيز مقتطف القواعد. لا تضع كلمة مرور أو مفتاح خدمة في أي ملف. استخدم نسخة احتياطية من قواعدك الحالية، ثم أضف المقتطف داخل <code>match /databases/{database}/documents</code> في Firestore Rules؛ لا تستبدل القواعد كاملة.</li><li>في كل قاعدة حالية تسمح للمستخدم بقراءة أو كتابة ملفه أو سجلاته، أضف <code>&amp;&amp; qxSessionCurrent(uid)</code> إلى شرط المالك مع الإبقاء على بقية القيود. استخدم اسم متغيّر UID من قاعدتك. راجع القواعد المتداخلة العامة أيضًا: أي سماح آخر قد يتجاوز المنع. اختبر المستخدم العادي والإدارة والجلسة القديمة في المحاكي قبل نشر القواعد.</li><li>انشر نسخة المنصة المعدلة بعد نشر القواعد. تسجيل الخروج يمنع وصول الجلسات القديمة إلى المسارات المحمية ويسجل خروجها من هذه النسخة عند اتصالها. لا يلغي رموز Firebase Auth نفسها ولا يمنع تسجيل دخول جديد.</li><li>لقسم الصدارة الافتراضية، أضف قاعدة <code>match /qxVirtualLeaderboard/{id}</code> من المقتطف، أو استبدل كتلتها القديمة بالكامل إن كانت منشورة حتى يعمل التعديل. لا تحذف السجلات القديمة؛ يمكنك فتحها وإكمال حقولها من اللوحة. ثم انشر ملف المنصة المعدل. إذا كانت دالتا الإدارة والجلسة منشورتين بالفعل فلا تكررهما. تأكد من عدم وجود قاعدة عامة تمنح مسارات الصدارة كتابة أوسع.</li></ol><div class="line"><label for="uid">UID للإدارة</label><input id="uid" dir="ltr" autocomplete="off" placeholder="الصق UID من Firebase"><button id="copy">نسخ المقتطف</button></div><pre id="rules"></pre><small>لوحة الاختبار تقرأ ملفات Firestore الموجودة؛ الحسابات المسجلة في Authentication دون ملف في users لا تظهر. الأرصدة والصفقات في المنصة الأصلية تتضمن مسار محاكاة من المتصفح، ولا تعتمد هذه اللوحة لتسوية أموال حقيقية.</small></details>
 <template id="rule-template">
 function qxAdmin() {
   return request.auth != null
@@ -48,19 +57,19 @@ match /qxAdminAudit/{id} {
 }
 match /qxVirtualLeaderboard/{id} {
   allow get, list: if request.auth != null &amp;&amp; qxSessionCurrent(request.auth.uid);
-  allow create: if qxAdmin()
-    &amp;&amp; request.resource.data.keys().hasAll(['name','amountCents','rateBps','profitCents','bestCents'])
-    &amp;&amp; request.resource.data.keys().hasOnly(['name','amountCents','rateBps','profitCents','bestCents'])
+  allow create, update: if qxAdmin()
+    &amp;&amp; request.resource.data.keys().hasAll(['name','icon','winRateBps','profitCents','totalTrades'])
+    &amp;&amp; request.resource.data.keys().hasOnly(['name','icon','winRateBps','profitCents','totalTrades'])
     &amp;&amp; request.resource.data.name is string
     &amp;&amp; request.resource.data.name.size() &gt; 0 &amp;&amp; request.resource.data.name.size() &lt;= 60
-    &amp;&amp; request.resource.data.amountCents is int
-    &amp;&amp; request.resource.data.amountCents &gt;= 0 &amp;&amp; request.resource.data.amountCents &lt;= 100000000000
-    &amp;&amp; request.resource.data.rateBps is int
-    &amp;&amp; request.resource.data.rateBps &gt;= 0 &amp;&amp; request.resource.data.rateBps &lt;= 10000000
+    &amp;&amp; request.resource.data.icon in ['user','star','bolt','diamond','shield','trophy','chart','target']
+    &amp;&amp; request.resource.data.winRateBps is int
+    &amp;&amp; request.resource.data.winRateBps &gt;= 0 &amp;&amp; request.resource.data.winRateBps &lt;= 10000
     &amp;&amp; request.resource.data.profitCents is int
     &amp;&amp; request.resource.data.profitCents &gt;= 0 &amp;&amp; request.resource.data.profitCents &lt;= 100000000000
-    &amp;&amp; request.resource.data.bestCents is int
-    &amp;&amp; request.resource.data.bestCents &gt;= 0 &amp;&amp; request.resource.data.bestCents &lt;= 100000000000;
+    &amp;&amp; request.resource.data.totalTrades is int
+    &amp;&amp; request.resource.data.totalTrades &gt;= 0 &amp;&amp; request.resource.data.totalTrades &lt;= 1000000000
+    &amp;&amp; (request.resource.data.totalTrades &gt; 0 || request.resource.data.winRateBps == 0);
 }
 </template>
 <script type="module">
@@ -105,38 +114,62 @@ const locked=kind==='profile'?protectedProfile:kind==='depositRequests'?protecte
 const select=el('select');select.setAttribute('aria-label','الحقل القابل للتعديل');for(const k of keys){const o=el('option',k);o.value=k;select.append(o);}const value=el('textarea');value.setAttribute('aria-label','قيمة الحقل بصيغة JSON');function change(){value.value=printable(data[select.value]);}select.onchange=change;change();box.append(el('p',isTrade?'تعديل بيانات السجل لا يسوّي الرصيد تلقائيًا. استخدم تعديل الأرصدة منفصلًا عند الحاجة.':'الحقول المرتبطة بهوية Firebase والمفاتيح النظامية ليست قابلة للتعديل هنا.','muted'),select,value,btn('حفظ الحقل',async()=>{const actor=authorized(), key=select.value, old=data[key];let val;try{val=JSON.parse(value.value);}catch{throw Error('صيغة القيمة غير صالحة. النصوص تحتاج علامتي اقتباس.');}if(!plain(val))throw Error('قيمة غير مدعومة.');if(printable(val)===printable(old))return;validateEdit(kind,key,val,old);const reason=reasonFor(`تعديل الحقل ${key}`);if(!reason)return;const profile=userRef(uid);await F.runTransaction(db,async tx=>{const now=await tx.get(snap.ref);const p=isTrade?await tx.get(profile):null;if(!now.exists()||printable(now.data()[key])!==printable(old)||isTrade&&(now.data().status!=='inactive'||now.data().account!==data.account||now.data().simulation!==data.simulation||now.data().development!==data.development))throw Error('تغير السجل؛ افتحه مجددًا.');if(kind==='profile')tx.update(snap.ref,new F.FieldPath(key),val,'updatedAt',F.serverTimestamp());else tx.update(snap.ref,new F.FieldPath(key),val);if(p){if(!p.exists())throw Error('الحساب غير موجود.');const patch={tradeRevision:finite(p.data().tradeRevision)+1,updatedAt:F.serverTimestamp()};if(data.account==='real')patch.realTradeRevision=finite(p.data().realTradeRevision)+1;tx.update(profile,patch);}audit(tx,actor,uid,'edit',snap.ref.path,[{field:key,before:old,after:val}],reason);});await open(uid);status('تم حفظ الحقل وتسجيل التعديل.');},'primary'));return box;}
 async function open(uid){authorized();selected=uid;const turn=++detailVersion, stamp=epoch, valid=()=>turn===detailVersion&&stamp===epoch&&selected===uid;const target=$('detail');target.replaceChildren(el('section','حساب: '+uid));const p=await F.getDocFromServer(userRef(uid));if(!valid())return;if(!p.exists())throw Error('الملف غير موجود.');const d=p.data();const index=rows.findIndex(r=>r.id===uid);if(index!==-1){rows[index]={id:uid,data:d};render();}const s=el('section');s.append(el('h2',String(d.name||d.displayName||'حساب')),el('p',`${d.email||'لا يوجد بريد'} · ${uid}`),btn('إنهاء الجلسات',()=>endSessions(uid),'danger'),editor(uid,p,'profile'));const m=el('div',undefined,'metrics');m.append(metric('مراجعة التداول',finite(d.tradeRevision)),metric('مراجعة الحقيقي',finite(d.realTradeRevision)),metric('الحساب النشط',d.activeAccount||'—'));s.append(m);target.replaceChildren(s,balancesBox(uid,d));const stats=el('section');stats.append(el('h3','الأرباح والخسائر المسجلة'));target.append(stats);const groups=await Promise.all(Object.keys(kinds).map(async key=>{try{return {key,docs:await list(F.collection(userRef(uid),key),valid)};}catch(error){return {key,error};}}));if(!valid())return;const unique=new Map();for(const key of ['trades','realTrades','Trades_Active','TradesـExpired'])for(const snap of groups.find(g=>g.key===key)?.docs||[]){const r=snap.data();if((key==='Trades_Active'&&r.status!=='active')||(key==='TradesـExpired'&&r.status!=='inactive'))continue;unique.set(String(r.account)+'/'+snap.id,r);}const totals=el('div',undefined,'metrics');for(const [k,label] of [['demo','التجريبي'],['real','الحقيقي']]){const all=[...unique.values()].filter(r=>r.account===k);const pl=all.filter(r=>r.status==='inactive'&&Number.isFinite(r.pl)).map(r=>r.pl);totals.append(metric(`${label} · صفقات نشطة`,all.filter(r=>r.status==='active').length),metric(`${label} · إجمالي ربح`,fmt(pl.reduce((a,b)=>a+Math.max(b,0),0))),metric(`${label} · إجمالي خسارة`,fmt(pl.reduce((a,b)=>a-Math.min(b,0),0))),metric(`${label} · صافي`,fmt(pl.reduce((a,b)=>a+b,0))));}stats.append(totals);if(groups.some(g=>g.error&&g.key!=='depositRequests'))stats.append(el('p','تعذّر تحميل بعض سجلات الصفقات؛ الإجماليات غير مكتملة.','error'));for(const g of groups){const box=el('details');box.append(el('summary',kinds[g.key]+' · '+(g.docs?.length??'تعذّر التحميل')));if(g.error)box.append(el('p',errors[g.error.code]||'تعذّر تحميل السجل.','error'));else{let start=0;const records=el('div');function slice(){for(const snap of g.docs.slice(start,start+25)){const r=snap.data(),card=el('article');const size=g.key==='depositRequests'?r.amount:r.a;card.append(el('strong',`${r.sy||r.method||'سجل'} · ${snap.id}`),el('p',`${r.status||'—'} · المبلغ: ${Number.isFinite(size)?fmt(size):'—'}${Number.isFinite(r.pl)?` · الربح/الخسارة: ${fmt(r.pl)}`:''}`),editor(uid,snap,g.key));records.append(card);}start+=25;more.hidden=start>=g.docs.length;}const more=btn('عرض المزيد',slice);box.append(records,more);box.addEventListener('toggle',()=>{if(box.open&&start===0)slice();});}target.append(box);}}
 
-const rankVirtualValid=x=>typeof x.name==='string'&&x.name.trim().length>0&&x.name.length<=60&&['amountCents','rateBps','profitCents','bestCents'].every(k=>Number.isSafeInteger(x[k])&&x[k]>=0&&x[k]<=(k==='rateBps'?10000000:100000000000));
-let rankListVersion=0;
+const rankIcons=Object.freeze({user:'👤',star:'⭐',bolt:'⚡',diamond:'💎',shield:'🛡️',trophy:'🏆',chart:'📈',target:'🎯'});
+const rankInt=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
+const rankBase=x=>typeof x?.name==='string'&&x.name.trim().length>0&&[...x.name].length<=60&&rankInt(x.profitCents,100000000000);
+const rankNew=x=>rankBase(x)&&rankInt(x.winRateBps,10000)&&rankInt(x.totalTrades,1000000000)&&Object.hasOwn(rankIcons,x.icon)&&(x.totalTrades>0||x.winRateBps===0);
+const rankOld=x=>rankBase(x)&&!Object.hasOwn(x,'winRateBps')&&rankInt(x.amountCents,100000000000)&&rankInt(x.rateBps,10000000)&&rankInt(x.bestCents,100000000000);
+const rankIconLabel={user:'متداول',star:'نجمة',bolt:'برق',diamond:'ألماسة',shield:'درع',trophy:'كأس',chart:'رسم بياني',target:'هدف'};
+for(const [key,icon] of Object.entries(rankIcons)){const o=el('option',icon+' '+rankIconLabel[key]);o.value=key;$('rankIcon').append(o);}
+let rankListVersion=0,rankEditing=null;
 const rankRef=()=>F.collection(db,'qxVirtualLeaderboard');
 function setRankStatus(msg='',error=false){$('rankStatus').textContent=msg;$('rankStatus').classList.toggle('error',error);}
-function clearRank(){rankListVersion++;$('rankForm').reset();$('rankRows').replaceChildren();$('rankSave').disabled=false;$('rankReload').disabled=false;setRankStatus();}
-async function loadRankEntries(success=''){
-  authorized();const stamp=epoch,version=++rankListVersion,valid=()=>stamp===epoch&&version===rankListVersion;
-  $('rankReload').disabled=true;setRankStatus(success?success+' جارٍ تحديث القائمة…':'جارٍ تحميل الحسابات الافتراضية…');
-  try{
-    const docs=await list(rankRef(),valid);if(!valid())return;
-    const entries=docs.map(s=>s.data()).filter(rankVirtualValid).sort((a,b)=>b.profitCents-a.profitCents);
-    const frag=document.createDocumentFragment();
-    for(const x of entries){const row=el('tr');for(const text of [x.name,fmt(x.amountCents/100),fmt(x.rateBps/100)+'%',fmt(x.profitCents/100),fmt(x.bestCents/100)])row.append(el('td',text));frag.append(row);}
-    $('rankRows').replaceChildren(frag);setRankStatus((success?success+' ':'')+(entries.length?`عدد الحسابات الافتراضية: ${entries.length}`:'لا توجد حسابات افتراضية بعد.'));
-  }catch(e){if(valid())setRankStatus((success?success+' ':'')+(errors[e?.code]||'تعذّر تحميل قائمة الحسابات الافتراضية.'),true);}
-  finally{if(valid())$('rankReload').disabled=false;}
+function resetRankForm(){rankEditing=null;$('rankForm').reset();$('rankMode').textContent='إضافة حساب';$('rankSave').textContent='إضافة إلى الصدارة';$('rankCancel').hidden=true;}
+function clearRank(){rankListVersion++;resetRankForm();$('rankRows').replaceChildren();for(const id of ['rankSave','rankReload','rankFields','rankCancel'])$(id).disabled=false;setRankStatus();}
+function editRank(snap,x){
+ if($('rankSave').disabled)return;
+ const modern=rankNew(x);rankEditing=snap;$('rankName').value=x.name;$('rankIcon').value=modern?x.icon:'user';$('rankRate').value=modern?x.winRateBps/100:'';$('rankProfit').value=x.profitCents/100;$('rankTotal').value=modern?x.totalTrades:'';
+ $('rankMode').textContent='تعديل الحساب';$('rankSave').textContent='حفظ التعديل';$('rankCancel').hidden=false;$('rankName').focus();
+ setRankStatus(modern?'': 'سجل قديم: أدخل نسبة الصفقات الرابحة وإجمالي الصفقات واختر الأيقونة قبل الحفظ.');
 }
-$('rankReload').onclick=()=>loadRankEntries().catch(e=>setRankStatus(e.message,true));
+async function loadRankEntries(success=''){
+ authorized();const stamp=epoch,version=++rankListVersion,valid=()=>stamp===epoch&&version===rankListVersion;
+ $('rankReload').disabled=true;setRankStatus(success?success+' جارٍ تحديث القائمة…':'جارٍ تحميل الحسابات الافتراضية…');
+ try{
+   const docs=await list(rankRef(),valid);if(!valid())return;
+   const entries=docs.map(s=>[s,s.data()]).filter(([,x])=>rankNew(x)||rankOld(x)).sort(([,a],[,b])=>b.profitCents-a.profitCents);
+   const frag=document.createDocumentFragment();
+   for(const [snap,x] of entries){const td=el('td'),label=el('bdi'),modern=rankNew(x),icon=el('span',rankIcons[modern?x.icon:'user']);icon.setAttribute('aria-hidden','true');label.append(icon,x.name);td.append(label);const row=el('tr');row.append(td);for(const text of [modern?fmt(x.winRateBps/100)+'%':'—',fmt(x.profitCents/100),modern?fmt(x.totalTrades):'—'])row.append(el('td',text));const actions=el('td'),edit=btn('تعديل',()=>editRank(snap,x));edit.setAttribute('aria-label','تعديل '+x.name);actions.append(edit);row.append(actions);frag.append(row);}
+   $('rankRows').replaceChildren(frag);setRankStatus((success?success+' ':'')+(entries.length?`عدد الحسابات الافتراضية: ${entries.length}`:'لا توجد حسابات افتراضية بعد.'));
+ }catch(e){if(valid())setRankStatus((success?success+' ':'')+(errors[e?.code]||'تعذّر تحميل قائمة الحسابات الافتراضية.'),true);}
+ finally{if(valid())$('rankReload').disabled=false;}
+}
+$('rankReload').onclick=()=>{if(!$('rankSave').disabled)loadRankEntries().catch(e=>setRankStatus(e.message,true));};
+$('rankCancel').onclick=()=>{resetRankForm();setRankStatus();$('rankName').focus();};
 $('rankForm').onsubmit=async e=>{
-  e.preventDefault();const stamp=epoch,button=$('rankSave');if(button.disabled)return;button.disabled=true;
-  try{
-    const actor=authorized(),name=$('rankName').value.trim();
-    const read=id=>Math.round(parseMoney($('rank'+id).value)*100);
-    const entry={name,amountCents:read('Amount'),rateBps:read('Rate'),profitCents:read('Profit'),bestCents:read('Best')};
-    if(!rankVirtualValid(entry))throw Error('أدخل اسمًا صالحًا وقيمًا ضمن الحدود المسموحة.');
-    setRankStatus('جارٍ حفظ الحساب الافتراضي…');
-    const ref=F.doc(rankRef()),batch=F.writeBatch(db);
-    batch.set(ref,entry);audit(batch,actor,ref.id,'create-virtual-leaderboard-entry',ref.path,[],'إضافة سجل افتراضي للعرض فقط');
-    await batch.commit();if(stamp!==epoch)return;
-    $('rankForm').reset();await loadRankEntries('تمت إضافة الحساب الافتراضي إلى الصدارة.');
-  }catch(e){if(stamp===epoch)setRankStatus(errors[e?.code]||e?.message||'تعذّر حفظ الحساب الافتراضي.',true);}
-  finally{if(stamp===epoch)button.disabled=false;}
+ e.preventDefault();const stamp=epoch,button=$('rankSave');if(button.disabled)return;
+ const editing=rankEditing,locks=[button,$('rankFields'),$('rankCancel')];for(const field of locks)field.disabled=true;
+ try{
+   const actor=authorized(),read=id=>Math.round(parseMoney($('rank'+id).value)*100);
+   const total=$('rankTotal').value,entry={name:$('rankName').value.trim(),icon:$('rankIcon').value,winRateBps:read('Rate'),profitCents:read('Profit'),totalTrades:/^\d+$/.test(total)?Number(total):NaN};
+   if(!rankNew(entry))throw Error('تحقّق من الاسم والأيقونة والأرقام. عند عدم وجود صفقات، يجب أن تكون نسبة الصفقات الرابحة 0%.');
+   setRankStatus('جارٍ حفظ الحساب الافتراضي…');
+   const ref=editing?editing.ref:F.doc(rankRef());
+   if(editing){
+     await F.runTransaction(db,async tx=>{
+       const now=await tx.get(ref),before=editing.data(),after=now.data();
+       if(stamp!==epoch||authorized()!==actor)throw Error('انتهت جلسة الإدارة.');
+       if(!now.exists()||Object.keys(before).length!==Object.keys(after).length||Object.keys(before).some(k=>before[k]!==after[k]))throw Error('تغيّر السجل منذ فتحه؛ حدّث القائمة ثم افتحه مجددًا.');
+       const fields=Object.keys(entry).filter(k=>before[k]!==entry[k]).map(field=>({field,before:before[field]??null,after:entry[field]}));
+       tx.set(ref,entry);audit(tx,actor,ref.id,'update-virtual-leaderboard-entry',ref.path,fields,'تعديل سجل افتراضي للعرض فقط');
+     });
+   }else{
+     const batch=F.writeBatch(db);batch.set(ref,entry);audit(batch,actor,ref.id,'create-virtual-leaderboard-entry',ref.path,[],'إضافة سجل افتراضي للعرض فقط');await batch.commit();
+   }
+   if(stamp!==epoch)return;
+   resetRankForm();await loadRankEntries(editing?'تم حفظ التعديل.':'تمت إضافة الحساب الافتراضي إلى الصدارة.');
+ }catch(e){if(stamp===epoch)setRankStatus(errors[e?.code]||e?.message||'تعذّر حفظ الحساب الافتراضي.',true);}
+ finally{if(stamp===epoch)for(const field of locks)field.disabled=false;}
 };
 function clear(){epoch++;clearRank();detailVersion++;admin=null;selected='';busy=false;$('load').disabled=false;rows=[];page=0;$('detail').replaceChildren();$('search').value='';render();$('panel').hidden=true;$('logout').hidden=true;$('login').hidden=false;}
 try{const [core,a,f]=await Promise.all([import(cdn+'firebase-app.js'),import(cdn+'firebase-auth.js'),import(cdn+'firebase-firestore.js')]);A=a;F=f;const app=core.initializeApp(cfg,'qubi-admin');auth=A.getAuth(app);db=F.getFirestore(app);await A.setPersistence(auth,A.browserSessionPersistence);$('logout').onclick=()=>A.signOut(auth).then(()=>status()).catch(showError);$('loginForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter||$('loginForm').querySelector('button'),p=$('password');b.disabled=true;status();try{await A.signInWithEmailAndPassword(auth,ADMIN,p.value);}catch(err){showError(err);}finally{p.value='';b.disabled=false;}};
