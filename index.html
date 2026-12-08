@@ -1,393 +1,442 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QUBIX Trading</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0b0e11; color: #eaecef; margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; }
-        #auth-screen { display: block; max-width: 400px; margin: 100px auto; background: #1e2329; padding: 30px; border-radius: 8px; text-align: center; }
-        #auth-screen h2 { color: #fcd535; margin-bottom: 20px; }
-        #auth-screen input { width: 90%; padding: 10px; margin: 10px 0; background: #2b3139; border: 1px solid #474d57; color: white; border-radius: 4px; }
-        #auth-screen button { width: 48%; padding: 10px; margin-top: 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
-        .btn-login { background: #2962FF; color: white; float: left; }
-        .btn-register { background: #0ecb81; color: white; float: right; }
-        #trading-screen { display: none; flex-direction: column; height: 100%; }
-        .top-bar { background: #1e2329; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2b3139; }
-        .top-bar h1 { margin: 0; font-size: 20px; color: #fcd535; }
-        .user-info { display: flex; align-items: center; gap: 15px; font-size: 14px; }
-        .balance-box { background: #2b3139; padding: 8px 15px; border-radius: 5px; font-weight: bold; color: #0ecb81; border: 1px solid #474d57; }
-        .logout-btn { background: #f6465d; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
-        .chart-area { flex: 1; position: relative; background: #1e2329; margin: 15px; border-radius: 8px; border: 1px solid #2b3139; overflow: hidden; min-height: 300px;}
-        canvas { display: block; width: 100%; height: 100%; }
-        .info-panel { position: absolute; top: 10px; left: 10px; background: rgba(30, 35, 41, 0.9); padding: 10px; border-radius: 5px; font-size: 14px; border: 1px solid #2b3139; }
-        .price-up { color: #0ecb81; } .price-down { color: #f6465d; }
-        .controls { background: #1e2329; padding: 20px; margin: 0 15px 15px 15px; border-radius: 8px; border: 1px solid #2b3139; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
-        .input-group { display: flex; flex-direction: column; gap: 5px; }
-        .input-group label { font-size: 12px; color: #848e9c; }
-        .input-group input, .input-group select { padding: 8px; background: #2b3139; border: 1px solid #474d57; color: white; border-radius: 4px; outline: none; }
-        .trade-buttons { display: flex; gap: 10px; flex: 1; justify-content: flex-end; }
-        .btn { padding: 12px 30px; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
-        .btn-call { background: #0ecb81; color: white; }
-        .btn-put { background: #f6465d; color: white; }
-        .history-panel { background:#1e2329; margin: 0 15px 15px 15px; padding:10px; border-radius:8px; border:1px solid #2b3139; max-height: 200px; overflow-y: auto;}
-        .history-panel h3 { margin-top:0; font-size:14px; color:#848e9c; }
-        .history-table { width:100%; text-align:right; font-size:13px; border-collapse: collapse; }
-        .history-table th { color:#848e9c; border-bottom:1px solid #2b3139; padding: 5px; }
-        .history-table td { padding: 5px; border-bottom: 1px solid #2b3139; }
-        #result-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1e2329; padding: 30px 50px; border-radius: 10px; text-align: center; box-shadow: 0 0 30px rgba(0,0,0,0.9); display: none; z-index: 1000; border: 2px solid #474d57; }
-        #result-popup h2 { margin: 0 0 10px 0; font-size: 32px; }
-        #result-popup p { margin: 0 0 20px 0; font-size: 22px; font-weight: bold; }
-        #result-popup button { padding: 10px 30px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; background: #2962FF; color: white; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QUBIX Trading</title>
+<style>
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#0b0e11;color:#eaecef;margin:0;padding:0;height:100vh;display:flex;flex-direction:column}
+#auth-screen{display:block;max-width:400px;margin:100px auto;background:#1e2329;padding:30px;border-radius:8px;text-align:center}
+#auth-screen h2{color:#fcd535;margin-bottom:20px}
+#auth-screen input{width:90%;padding:10px;margin:10px 0;background:#2b3139;border:1px solid #474d57;color:#fff;border-radius:4px}
+#auth-screen button{width:48%;padding:10px;margin-top:15px;border:none;border-radius:4px;cursor:pointer;font-weight:bold}
+.btn-login{background:#2962FF;color:#fff;float:left}
+.btn-register{background:#0ecb81;color:#fff;float:right}
+#trading-screen{display:none;flex-direction:column;height:100%}
+.top-bar{background:#1e2329;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2b3139}
+.top-bar h1{margin:0;font-size:20px;color:#fcd535}
+.user-info{display:flex;align-items:center;gap:15px;font-size:14px}
+.balance-box{background:#2b3139;padding:8px 15px;border-radius:5px;font-weight:bold;color:#0ecb81;border:1px solid #474d57}
+.logout-btn{background:#f6465d;color:#fff;border:none;padding:5px 10px;border-radius:4px;cursor:pointer}
+.chart-area{flex:1;position:relative;background:#1e2329;margin:15px;border-radius:8px;border:1px solid #2b3139;overflow:hidden;min-height:300px}
+canvas{display:block;width:100%;height:100%}
+.info-panel{position:absolute;top:10px;left:10px;background:rgba(30,35,41,.9);padding:10px;border-radius:5px;font-size:14px;border:1px solid #2b3139}
+.price-up{color:#0ecb81}.price-down{color:#f6465d}
+.controls{background:#1e2329;padding:20px;margin:0 15px 15px;border-radius:8px;border:1px solid #2b3139;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.input-group{display:flex;flex-direction:column;gap:5px}
+.input-group label{font-size:12px;color:#848e9c}
+.input-group input,.input-group select{padding:8px;background:#2b3139;border:1px solid #474d57;color:#fff;border-radius:4px;outline:none}
+.trade-buttons{display:flex;gap:10px;flex:1;justify-content:flex-end}
+.btn{padding:12px 30px;border:none;border-radius:5px;font-size:16px;font-weight:bold;cursor:pointer;transition:.2s}
+.btn-call{background:#0ecb81;color:#fff}
+.btn-put{background:#f6465d;color:#fff}
+.history-panel{background:#1e2329;margin:0 15px 15px;padding:10px;border-radius:8px;border:1px solid #2b3139;max-height:200px;overflow-y:auto}
+.history-panel h3{margin-top:0;font-size:14px;color:#848e9c}
+.history-table{width:100%;text-align:right;font-size:13px;border-collapse:collapse}
+.history-table th{color:#848e9c;border-bottom:1px solid #2b3139;padding:5px}
+.history-table td{padding:5px;border-bottom:1px solid #2b3139}
+#result-popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#1e2329;padding:30px 50px;border-radius:10px;text-align:center;box-shadow:0 0 30px rgba(0,0,0,.9);display:none;z-index:1000;border:2px solid #474d57}
+#result-popup h2{margin:0 0 10px;font-size:32px}
+#result-popup p{margin:0 0 20px;font-size:22px;font-weight:bold}
+#result-popup button{padding:10px 30px;border:none;border-radius:5px;cursor:pointer;font-size:16px;font-weight:bold;background:#2962FF;color:#fff}
+#admin-panel{display:none;background:#1e2329;margin:0 15px 15px;padding:15px;border-radius:8px;border:1px solid #fcd535}
+#admin-panel h3{color:#fcd535;margin:0 0 10px;font-size:16px}
+#admin-panel .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+#admin-panel input{flex:1;min-width:150px;padding:8px;background:#2b3139;border:1px solid #474d57;color:#fff;border-radius:4px}
+#admin-panel button{padding:8px 20px;background:#0ecb81;color:#fff;border:none;border-radius:4px;font-weight:bold;cursor:pointer}
+#admin-msg{margin-top:8px;font-size:13px}
+</style>
 </head>
 <body>
 
-    <div id="auth-screen">
-        <h2>QUBIX تسجيل الدخول</h2>
-        <input type="email" id="email" placeholder="البريد الإلكتروني">
-        <input type="password" id="password" placeholder="كلمة المرور">
-        <button class="btn-login" onclick="login()">دخول</button>
-        <button class="btn-register" onclick="register()">حساب جديد</button>
-    </div>
+<div id="auth-screen">
+<h2>QUBIX تسجيل الدخول</h2>
+<input type="email" id="email" placeholder="البريد الإلكتروني">
+<input type="password" id="password" placeholder="كلمة المرور">
+<button class="btn-login" onclick="login()">دخول</button>
+<button class="btn-register" onclick="register()">حساب جديد</button>
+</div>
 
-    <div id="trading-screen">
-        <div class="top-bar">
-            <div><h1>QUBIX</h1></div>
-            <div class="user-info">
-                <a href="copy.html" style="background: #fcd535; color: #1e2329; text-decoration: none; padding: 8px 15px; border-radius: 5px; font-weight: bold;">👥 نسخ المتداولين</a>
-                <div class="balance-box">الرصيد: <span id="user-balance">0.00</span> $</div>
-                <button class="logout-btn" onclick="logout()">خروج</button>
-            </div>
-        </div>
+<div id="trading-screen">
+<div class="top-bar">
+<div><h1>QUBIX</h1></div>
+<div class="user-info">
+<a href="copy.html" style="background:#fcd535;color:#1e2329;text-decoration:none;padding:8px 15px;border-radius:5px;font-weight:bold">👥 نسخ المتداولين</a>
+<button id="admin-toggle" onclick="toggleAdmin()" style="background:#fcd535;color:#1e2329;border:none;padding:8px 15px;border-radius:5px;font-weight:bold;cursor:pointer">⚙️ إدارة</button>
+<div class="balance-box">الرصيد: <span id="user-balance">0.00</span> $</div>
+<button class="logout-btn" onclick="logout()">خروج</button>
+</div>
+</div>
 
-        <div class="chart-area">
-            <div class="info-panel">
-                <div>الزوج: <span id="current-symbol" style="font-weight:bold; color:white;">جاري التحميل...</span></div>
-                <div>السعر: <span id="current-price" class="price-up">-</span></div>
-            </div>
-            <canvas id="chart"></canvas>
-        </div>
+<div id="admin-panel">
+<h3>➕ إضافة مستخدم / تعديل الرصيد</h3>
+<div class="row">
+<input type="email" id="admin-email" placeholder="بريد المستخدم">
+<input type="number" id="admin-balance" placeholder="الرصيد ($)" step="0.01" min="0">
+<button onclick="setUserBalance()">حفظ / إنشاء</button>
+</div>
+<div id="admin-msg"></div>
+</div>
 
-        <div class="controls">
-            <div class="input-group">
-                <label>الزوج</label>
-                <select id="symbol-select"><option value="">جاري التحميل...</option></select>
-            </div>
-            <div class="input-group">
-                <label>المبلغ ($)</label>
-                <input type="number" id="trade-amount" value="10" min="1">
-            </div>
-            <div class="input-group">
-                <label>المدة</label>
-                <select id="trade-duration">
-                    <option value="10">10 ثواني</option>
-                    <option value="30">30 ثانية</option>
-                    <option value="60">دقيقة</option>
-                </select>
-            </div>
-            <div class="trade-buttons">
-                <button class="btn btn-call" onclick="executeTrade('call')">صعود (Call)</button>
-                <button class="btn btn-put" onclick="executeTrade('put')">هبوط (Put)</button>
-            </div>
-        </div>
+<div class="chart-area">
+<div class="info-panel">
+<div>الزوج: <span id="current-symbol" style="font-weight:bold;color:#fff">جاري التحميل...</span></div>
+<div>السعر: <span id="current-price" class="price-up">-</span></div>
+</div>
+<canvas id="chart"></canvas>
+</div>
 
-        <div class="history-panel">
-            <h3>سجل الصفقات الأخيرة</h3>
-            <table class="history-table">
-                <thead>
-                    <tr><th>الوقت</th><th>الزوج</th><th>الاتجاه</th><th>المبلغ</th><th>النتيجة</th><th>الربح/الخسارة</th></tr>
-                </thead>
-                <tbody id="history-table-body"></tbody>
-            </table>
-        </div>
-    </div>
+<div class="controls">
+<div class="input-group">
+<label>الزوج</label>
+<select id="symbol-select"><option value="">جاري التحميل...</option></select>
+</div>
+<div class="input-group">
+<label>المبلغ ($)</label>
+<input type="number" id="trade-amount" value="10" min="1">
+</div>
+<div class="input-group">
+<label>المدة</label>
+<select id="trade-duration">
+<option value="10">10 ثواني</option>
+<option value="30">30 ثانية</option>
+<option value="60">دقيقة</option>
+</select>
+</div>
+<div class="trade-buttons">
+<button class="btn btn-call" onclick="executeTrade('call')">صعود (Call)</button>
+<button class="btn btn-put" onclick="executeTrade('put')">هبوط (Put)</button>
+</div>
+</div>
 
-    <div id="result-popup">
-        <h2 id="popup-title"></h2>
-        <p id="popup-pnl"></p>
-        <button onclick="document.getElementById('result-popup').style.display='none'">إغلاق</button>
-    </div>
+<div class="history-panel">
+<h3>سجل الصفقات الأخيرة</h3>
+<table class="history-table">
+<thead>
+<tr><th>الوقت</th><th>الزوج</th><th>الاتجاه</th><th>المبلغ</th><th>النتيجة</th><th>الربح/الخسارة</th></tr>
+</thead>
+<tbody id="history-table-body"></tbody>
+</table>
+</div>
+</div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+<div id="result-popup">
+<h2 id="popup-title"></h2>
+<p id="popup-pnl"></p>
+<button onclick="document.getElementById('result-popup').style.display='none'">إغلاق</button>
+</div>
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyAe_j-H9aBUbqG2tdEeyotuMv-Q65NdiTc",
-            authDomain: "little-b1c6c.firebaseapp.com",
-            projectId: "little-b1c6c",
-            storageBucket: "little-b1c6c.firebasestorage.app",
-            messagingSenderId: "45594244959",
-            appId: "1:45594244959:web:f9817b9fea4a57f2a068ea",
-            measurementId: "G-1H6TM06PD8"
-        };
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, where, setDoc, getDoc, getDocs } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        
-        window.firebaseAuth = auth;
-        window.firebaseDb = db;
+const firebaseConfig = {
+apiKey: "AIzaSyAe_j-H9aBUbqG2tdEeyotuMv-Q65NdiTc",
+authDomain: "little-b1c6c.firebaseapp.com",
+projectId: "little-b1c6c",
+storageBucket: "little-b1c6c.firebasestorage.app",
+messagingSenderId: "45594244959",
+appId: "1:45594244959:web:f9817b9fea4a57f2a068ea",
+measurementId: "G-1H6TM06PD8"
+};
 
-        let balanceUnsubscribe = null; 
-        let tradesUnsubscribe = null;
-        window.processedTrades = new Set();
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                document.getElementById('auth-screen').style.display = 'none';
-                document.getElementById('trading-screen').style.display = 'flex';
-                
-                setTimeout(resizeCanvas, 100); 
-                connectWebSocket(); 
-                
-                startBalanceListener(user.uid);
-                startTradesListener(user.uid);
-            } else {
-                document.getElementById('auth-screen').style.display = 'block';
-                document.getElementById('trading-screen').style.display = 'none';
-                if (balanceUnsubscribe) balanceUnsubscribe();
-                if (tradesUnsubscribe) tradesUnsubscribe();
-            }
-        });
+window.firebaseAuth = auth;
+window.firebaseDb = db;
 
-        window.register = async () => {
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            try { await createUserWithEmailAndPassword(auth, email, password); } 
-            catch (error) { alert("خطأ: " + error.message); }
-        };
+let balanceUnsubscribe = null;
+let tradesUnsubscribe = null;
+window.processedTrades = new Set();
 
-        window.login = async () => {
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            try { await signInWithEmailAndPassword(auth, email, password); } 
-            catch (error) { alert("خطأ في الدخول: " + error.message); }
-        };
+onAuthStateChanged(auth, (user) => {
+if (user) {
+document.getElementById('auth-screen').style.display = 'none';
+document.getElementById('trading-screen').style.display = 'flex';
+setTimeout(resizeCanvas, 100);
+connectWebSocket();
+startBalanceListener(user.uid);
+startTradesListener(user.uid);
+} else {
+document.getElementById('auth-screen').style.display = 'block';
+document.getElementById('trading-screen').style.display = 'none';
+document.getElementById('admin-panel').style.display = 'none';
+if (balanceUnsubscribe) balanceUnsubscribe();
+if (tradesUnsubscribe) tradesUnsubscribe();
+}
+});
 
-        window.logout = () => signOut(auth);
+window.register = async () => {
+const email = document.getElementById('email').value;
+const password = document.getElementById('password').value;
+try { await createUserWithEmailAndPassword(auth, email, password); }
+catch (error) { alert("خطأ: " + error.message); }
+};
 
-        function startBalanceListener(uid) {
-            if (balanceUnsubscribe) balanceUnsubscribe();
-            const userRef = doc(db, "users", uid);
-            balanceUnsubscribe = onSnapshot(userRef, (docSnap) => {
-                if (docSnap.exists()) {
-                    const balance = docSnap.data().balance || 0;
-                    document.getElementById('user-balance').textContent = balance.toFixed(2);
-                }
-            });
-        }
+window.login = async () => {
+const email = document.getElementById('email').value;
+const password = document.getElementById('password').value;
+try { await signInWithEmailAndPassword(auth, email, password); }
+catch (error) { alert("خطأ في الدخول: " + error.message); }
+};
 
-        function startTradesListener(uid) {
-            if (tradesUnsubscribe) tradesUnsubscribe();
-            const q = query(collection(db, "trades"), where("userId", "==", uid), orderBy("createdAt", "desc"), limit(10));
-            
-            tradesUnsubscribe = onSnapshot(q, (snapshot) => {
-                const tbody = document.getElementById('history-table-body');
-                tbody.innerHTML = '';
-                
-                snapshot.forEach((docSnap) => {
-                    const trade = docSnap.data();
-                    const tradeId = docSnap.id;
-                    
-                    const date = new Date(trade.createdAt).toLocaleTimeString('ar-EG');
-                    let resultText = trade.status === 'open' ? 'جارية' : (trade.status === 'won' ? 'ربح' : 'خسارة');
-                    let resultColor = trade.status === 'won' ? '#0ecb81' : (trade.status === 'lost' ? '#f6465d' : '#848e9c');
-                    let pnlText = trade.status === 'open' ? '-' : (trade.pnl > 0 ? '+' + trade.pnl.toFixed(2) + '$' : trade.pnl.toFixed(2) + '$');
-                    
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td>${date}</td>
-                        <td>${trade.symbol}</td>
-                        <td>${trade.direction === 'call' ? 'صعود' : 'هبوط'}</td>
-                        <td>$${trade.amount}</td>
-                        <td style="color:${resultColor}; font-weight:bold;">${resultText}</td>
-                        <td style="color:${resultColor};">${pnlText}</td>
-                    `;
-                    tbody.appendChild(tr);
+window.logout = () => signOut(auth);
 
-                    if (trade.status !== 'open' && !window.processedTrades.has(tradeId)) {
-                        window.processedTrades.add(tradeId);
-                        showResultPopup(trade);
-                    }
-                });
-            });
-        }
+window.toggleAdmin = () => {
+const p = document.getElementById('admin-panel');
+p.style.display = p.style.display === 'block' ? 'none' : 'block';
+};
 
-        function showResultPopup(trade) {
-            const popup = document.getElementById('result-popup');
-            const title = document.getElementById('popup-title');
-            const pnl = document.getElementById('popup-pnl');
+window.setUserBalance = async () => {
+const email = document.getElementById('admin-email').value.trim();
+const balanceVal = parseFloat(document.getElementById('admin-balance').value);
+const msg = document.getElementById('admin-msg');
+if (!email || isNaN(balanceVal) || balanceVal < 0) {
+msg.style.color = '#f6465d';
+msg.textContent = '❌ أدخل بريداً صحيحاً ورصيداً صالحاً';
+return;
+}
+msg.style.color = '#848e9c';
+msg.textContent = '⏳ جاري البحث عن المستخدم...';
+try {
+// البحث عن المستخدم بالبريد في مجموعة users
+const usersRef = collection(db, "users");
+const q = query(usersRef, where("email", "==", email), limit(1));
+const snap = await getDocs(q);
+if (!snap.empty) {
+// المستخدم موجود - تحديث الرصيد
+const userDoc = snap.docs[0];
+await setDoc(doc(db, "users", userDoc.id), { balance: balanceVal }, { merge: true });
+msg.style.color = '#0ecb81';
+msg.textContent = `✅ تم تحديث رصيد ${email} إلى $${balanceVal.toFixed(2)}`;
+} else {
+// إنشاء مستند جديد برصيد مبدئي (سيُربط عند تسجيل المستخدم بنفس البريد)
+const newId = email.replace(/[^a-zA-Z0-9]/g, '_');
+await setDoc(doc(db, "users", newId), { email: email, balance: balanceVal, createdAt: Date.now() }, { merge: true });
+msg.style.color = '#0ecb81';
+msg.textContent = `✅ تم إنشاء حساب بريد ${email} برصيد $${balanceVal.toFixed(2)}`;
+}
+document.getElementById('admin-email').value = '';
+document.getElementById('admin-balance').value = '';
+} catch (e) {
+msg.style.color = '#f6465d';
+msg.textContent = '❌ خطأ: ' + e.message;
+}
+};
 
-            if (trade.status === 'won') {
-                title.textContent = "🎉 ربحت!";
-                title.style.color = "#0ecb81";
-                pnl.textContent = `+ $${trade.pnl.toFixed(2)}`;
-                pnl.style.color = "#0ecb81";
-            } else {
-                title.textContent = "❌ خسرت";
-                title.style.color = "#f6465d";
-                pnl.textContent = `- $${Math.abs(trade.pnl).toFixed(2)}`;
-                pnl.style.color = "#f6465d";
-            }
-            popup.style.display = 'block';
-        }
+function startBalanceListener(uid) {
+if (balanceUnsubscribe) balanceUnsubscribe();
+const userRef = doc(db, "users", uid);
+balanceUnsubscribe = onSnapshot(userRef, (docSnap) => {
+if (docSnap.exists()) {
+const balance = docSnap.data().balance || 0;
+document.getElementById('user-balance').textContent = balance.toFixed(2);
+}
+});
+}
 
-        const API_BASE_URL = "https://qubix-engine-new.05318352247aa.workers.dev";
-        const canvas = document.getElementById('chart');
-        const ctx = canvas.getContext('2d');
-        const chartArea = document.querySelector('.chart-area');
-        
-        let currentSymbol = null, candles = [], latestPrice = 0, previousPrice = 0, ws = null;
-        const maxCandles = 50;
+function startTradesListener(uid) {
+if (tradesUnsubscribe) tradesUnsubscribe();
+const q = query(collection(db, "trades"), where("userId", "==", uid), orderBy("createdAt", "desc"), limit(10));
+tradesUnsubscribe = onSnapshot(q, (snapshot) => {
+const tbody = document.getElementById('history-table-body');
+tbody.innerHTML = '';
+snapshot.forEach((docSnap) => {
+const trade = docSnap.data();
+const tradeId = docSnap.id;
+const date = new Date(trade.createdAt).toLocaleTimeString('ar-EG');
+let resultText = trade.status === 'open' ? 'جارية' : (trade.status === 'won' ? 'ربح' : 'خسارة');
+let resultColor = trade.status === 'won' ? '#0ecb81' : (trade.status === 'lost' ? '#f6465d' : '#848e9c');
+let pnlText = trade.status === 'open' ? '-' : (trade.pnl > 0 ? '+' + trade.pnl.toFixed(2) + '$' : trade.pnl.toFixed(2) + '$');
+const tr = document.createElement('tr');
+tr.innerHTML = `
+<td>${date}</td>
+<td>${trade.symbol}</td>
+<td>${trade.direction === 'call' ? 'صعود' : 'هبوط'}</td>
+<td>$${trade.amount}</td>
+<td style="color:${resultColor};font-weight:bold">${resultText}</td>
+<td style="color:${resultColor}">${pnlText}</td>
+`;
+tbody.appendChild(tr);
+if (trade.status !== 'open' && !window.processedTrades.has(tradeId)) {
+window.processedTrades.add(tradeId);
+showResultPopup(trade);
+}
+});
+});
+}
 
-        function resizeCanvas() {
-            canvas.width = chartArea.clientWidth;
-            canvas.height = chartArea.clientHeight;
-            drawChart();
-        }
-        window.addEventListener('resize', resizeCanvas);
+function showResultPopup(trade) {
+const popup = document.getElementById('result-popup');
+const title = document.getElementById('popup-title');
+const pnl = document.getElementById('popup-pnl');
+if (trade.status === 'won') {
+title.textContent = "🎉 ربحت!";
+title.style.color = "#0ecb81";
+pnl.textContent = `+ $${trade.pnl.toFixed(2)}`;
+pnl.style.color = "#0ecb81";
+} else {
+title.textContent = "❌ خسرت";
+title.style.color = "#f6465d";
+pnl.textContent = `- $${Math.abs(trade.pnl).toFixed(2)}`;
+pnl.style.color = "#f6465d";
+}
+popup.style.display = 'block';
+}
 
-        function drawChart() {
-            if (!canvas.width || !canvas.height) return;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+const API_BASE_URL = "https://qubix-engine-new.05318352247aa.workers.dev";
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+const chartArea = document.querySelector('.chart-area');
 
-            const padding = { top: 30, bottom: 30, left: 10, right: 80 };
-            const chartWidth = canvas.width - padding.left - padding.right;
-            const chartHeight = canvas.height - padding.top - padding.bottom;
+let currentSymbol = null, candles = [], latestPrice = 0, previousPrice = 0, ws = null;
+const maxCandles = 50;
 
-            ctx.strokeStyle = '#2b3139';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            for (let i = 0; i <= 5; i++) {
-                const y = padding.top + (chartHeight / 5) * i;
-                ctx.moveTo(padding.left, y);
-                ctx.lineTo(canvas.width - padding.right, y);
-            }
-            ctx.stroke();
+function resizeCanvas() {
+canvas.width = chartArea.clientWidth;
+canvas.height = chartArea.clientHeight;
+drawChart();
+}
+window.addEventListener('resize', resizeCanvas);
 
-            if (candles.length === 0) return;
+function drawChart() {
+if (!canvas.width || !canvas.height) return;
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+const padding = { top: 30, bottom: 30, left: 10, right: 80 };
+const chartWidth = canvas.width - padding.left - padding.right;
+const chartHeight = canvas.height - padding.top - padding.bottom;
 
-            let minPrice = Infinity, maxPrice = -Infinity;
-            candles.forEach(c => { if (c.low < minPrice) minPrice = c.low; if (c.high > maxPrice) maxPrice = c.high; });
+ctx.strokeStyle = '#2b3139';
+ctx.lineWidth = 1;
+ctx.beginPath();
+for (let i = 0; i <= 5; i++) {
+const y = padding.top + (chartHeight / 5) * i;
+ctx.moveTo(padding.left, y);
+ctx.lineTo(canvas.width - padding.right, y);
+}
+ctx.stroke();
 
-            const priceRange = maxPrice - minPrice || 1;
-            minPrice -= priceRange * 0.1; maxPrice += priceRange * 0.1;
+if (candles.length === 0) return;
 
-            const getY = (price) => padding.top + chartHeight - ((price - minPrice) / (maxPrice - minPrice)) * chartHeight;
-            const spacing = chartWidth / maxCandles;
-            const candleWidth = Math.max(2, Math.floor(spacing) - 2);
+let minPrice = Infinity, maxPrice = -Infinity;
+candles.forEach(c => { if (c.low < minPrice) minPrice = c.low; if (c.high > maxPrice) maxPrice = c.high; });
 
-            candles.forEach((candle, index) => {
-                const x = padding.left + index * spacing + spacing / 2;
-                const isUp = candle.close >= candle.open;
-                ctx.strokeStyle = isUp ? '#0ecb81' : '#f6465d';
-                ctx.fillStyle = ctx.strokeStyle;
+const priceRange = maxPrice - minPrice || 1;
+minPrice -= priceRange * 0.1; maxPrice += priceRange * 0.1;
 
-                ctx.beginPath();
-                ctx.moveTo(x, getY(candle.high));
-                ctx.lineTo(x, getY(candle.low));
-                ctx.stroke();
+const getY = (price) => padding.top + chartHeight - ((price - minPrice) / (maxPrice - minPrice)) * chartHeight;
+const spacing = chartWidth / maxCandles;
+const candleWidth = Math.max(2, Math.floor(spacing) - 2);
 
-                const openY = getY(candle.open), closeY = getY(candle.close);
-                const topY = Math.min(openY, closeY);
-                const height = Math.max(1, Math.abs(openY - closeY));
-                ctx.fillRect(x - candleWidth / 2, topY, candleWidth, height);
-            });
+candles.forEach((candle, index) => {
+const x = padding.left + index * spacing + spacing / 2;
+const isUp = candle.close >= candle.open;
+ctx.strokeStyle = isUp ? '#0ecb81' : '#f6465d';
+ctx.fillStyle = ctx.strokeStyle;
+ctx.beginPath();
+ctx.moveTo(x, getY(candle.high));
+ctx.lineTo(x, getY(candle.low));
+ctx.stroke();
+const openY = getY(candle.open), closeY = getY(candle.close);
+const topY = Math.min(openY, closeY);
+const height = Math.max(1, Math.abs(openY - closeY));
+ctx.fillRect(x - candleWidth / 2, topY, candleWidth, height);
+});
 
-            const last = candles[candles.length - 1];
-            const lastY = getY(last.close);
-            ctx.fillStyle = last.close >= last.open ? '#0ecb81' : '#f6465d';
-            ctx.fillRect(canvas.width - padding.right, lastY - 12, padding.right, 24);
+const last = candles[candles.length - 1];
+const lastY = getY(last.close);
+ctx.fillStyle = last.close >= last.open ? '#0ecb81' : '#f6465d';
+ctx.fillRect(canvas.width - padding.right, lastY - 12, padding.right, 24);
 
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 12px Arial';
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
-        }
+ctx.fillStyle = '#ffffff';
+ctx.font = 'bold 12px Arial';
+ctx.textAlign = 'right';
+ctx.textBaseline = 'middle';
+ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
+}
 
-        function connectWebSocket() {
-            if (ws) ws.close();
-            const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
-            const wsHost = API_BASE_URL.replace('https://', '').replace('http://', '');
-            ws = new WebSocket(`${wsProtocol}${wsHost}/api/market/live`);
+function connectWebSocket() {
+if (ws) ws.close();
+const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+const wsHost = API_BASE_URL.replace('https://', '').replace('http://', '');
+ws = new WebSocket(`${wsProtocol}${wsHost}/api/market/live`);
 
-            ws.onmessage = (event) => {
-                const data = JSON.parse(event.data);
-                if (document.getElementById('symbol-select').options.length <= 1 && data.pairs) {
-                    const select = document.getElementById('symbol-select');
-                    select.innerHTML = '';
-                    data.pairs.forEach(p => {
-                        const opt = document.createElement('option');
-                        opt.value = p.symbol; opt.textContent = p.symbol;
-                        select.appendChild(opt);
-                    });
-                    currentSymbol = data.pairs[0].symbol;
-                    select.value = currentSymbol;
-                }
+ws.onmessage = (event) => {
+const data = JSON.parse(event.data);
+if (document.getElementById('symbol-select').options.length <= 1 && data.pairs) {
+const select = document.getElementById('symbol-select');
+select.innerHTML = '';
+data.pairs.forEach(p => {
+const opt = document.createElement('option');
+opt.value = p.symbol; opt.textContent = p.symbol;
+select.appendChild(opt);
+});
+currentSymbol = data.pairs[0].symbol;
+select.value = currentSymbol;
+}
 
-                if (!currentSymbol) return;
-                const pairData = data.pairs.find(p => p.symbol === currentSymbol);
-                if (!pairData) return;
+if (!currentSymbol) return;
+const pairData = data.pairs.find(p => p.symbol === currentSymbol);
+if (!pairData) return;
 
-                previousPrice = latestPrice;
-                latestPrice = pairData.lastPrice;
+previousPrice = latestPrice;
+latestPrice = pairData.lastPrice;
 
-                document.getElementById('current-symbol').textContent = currentSymbol;
-                const priceEl = document.getElementById('current-price');
-                priceEl.textContent = latestPrice.toFixed(4);
-                if (latestPrice > previousPrice) priceEl.className = 'price-up';
-                else if (latestPrice < previousPrice) priceEl.className = 'price-down';
+document.getElementById('current-symbol').textContent = currentSymbol;
+const priceEl = document.getElementById('current-price');
+priceEl.textContent = latestPrice.toFixed(4);
+if (latestPrice > previousPrice) priceEl.className = 'price-up';
+else if (latestPrice < previousPrice) priceEl.className = 'price-down';
 
-                const bucketTime = Math.floor(pairData.timestamp / 5000) * 5000;
-                const currentCandle = candles[candles.length - 1];
-                
-                if (!currentCandle || bucketTime > currentCandle.timestamp) {
-                    candles.push({ open: latestPrice, high: latestPrice, low: latestPrice, close: latestPrice, timestamp: bucketTime });
-                    if (candles.length > maxCandles) candles.shift();
-                } else {
-                    currentCandle.close = latestPrice;
-                    currentCandle.high = Math.max(currentCandle.high, latestPrice);
-                    currentCandle.low = Math.min(currentCandle.low, latestPrice);
-                }
-                drawChart();
-            };
-        }
+const bucketTime = Math.floor(pairData.timestamp / 5000) * 5000;
+const currentCandle = candles[candles.length - 1];
 
-        document.getElementById('symbol-select').addEventListener('change', (e) => {
-            currentSymbol = e.target.value;
-            candles = []; 
-            drawChart();
-        });
+if (!currentCandle || bucketTime > currentCandle.timestamp) {
+candles.push({ open: latestPrice, high: latestPrice, low: latestPrice, close: latestPrice, timestamp: bucketTime });
+if (candles.length > maxCandles) candles.shift();
+} else {
+currentCandle.close = latestPrice;
+currentCandle.high = Math.max(currentCandle.high, latestPrice);
+currentCandle.low = Math.min(currentCandle.low, latestPrice);
+}
+drawChart();
+};
+}
 
-        async function executeTrade(direction) {
-            const user = window.firebaseAuth.currentUser;
-            if (!user) return alert("يجب تسجيل الدخول أولاً");
+document.getElementById('symbol-select').addEventListener('change', (e) => {
+currentSymbol = e.target.value;
+candles = [];
+drawChart();
+});
 
-            const token = await user.getIdToken();
-            const amount = parseFloat(document.getElementById('trade-amount').value);
-            const duration = parseInt(document.getElementById('trade-duration').value);
-            if (!currentSymbol) return alert("اختر الزوج أولاً");
-            if (amount <= 0) return alert("أدخل مبلغاً صحيحاً");
+async function executeTrade(direction) {
+const user = window.firebaseAuth.currentUser;
+if (!user) return alert("يجب تسجيل الدخول أولاً");
 
-            const btn = direction === 'call' ? document.querySelector('.btn-call') : document.querySelector('.btn-put');
-            const originalText = btn.textContent;
-            btn.textContent = "..."; btn.disabled = true;
+const token = await user.getIdToken();
+const amount = parseFloat(document.getElementById('trade-amount').value);
+const duration = parseInt(document.getElementById('trade-duration').value);
+if (!currentSymbol) return alert("اختر الزوج أولاً");
+if (amount <= 0) return alert("أدخل مبلغاً صحيحاً");
 
-            try {
-                const response = await fetch(`${API_BASE_URL}/api/trade/open`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                    body: JSON.stringify({ symbol: currentSymbol, direction, amount, entryPrice: latestPrice, durationSeconds: duration })
-                });
-                const data = await response.json();
-                if (!data.success) alert("❌ فشل: " + data.error);
-            } catch (e) { alert("خطأ في الاتصال"); }
-            finally { btn.textContent = originalText; btn.disabled = false; }
-        }
-    </script>
+const btn = direction === 'call' ? document.querySelector('.btn-call') : document.querySelector('.btn-put');
+const originalText = btn.textContent;
+btn.textContent = "..."; btn.disabled = true;
+
+try {
+const response = await fetch(`${API_BASE_URL}/api/trade/open`, {
+method: 'POST',
+headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+body: JSON.stringify({ symbol: currentSymbol, direction, amount, entryPrice: latestPrice, durationSeconds: duration })
+});
+const data = await response.json();
+if (!data.success) alert("❌ فشل: " + data.error);
+} catch (e) { alert("خطأ في الاتصال"); }
+finally { btn.textContent = originalText; btn.disabled = false; }
+}
+</script>
 </body>
 </html>
