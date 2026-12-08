@@ -23,7 +23,7 @@
     <div class="header">
         <div>
             <h1>QUBIX Chart</h1>
-            <p style="margin: 5px 0 0 0; font-size: 14px; color: #8b92a5;">واجهة مستقلة (تتصل بـ Cloudflare API)</p>
+            <p style="margin: 5px 0 0 0; font-size: 14px; color: #8b92a5;">محرك رسم مخصص (متصل بالخادم الجديد)</p>
         </div>
         <div style="display: flex; gap: 15px; align-items: center;">
             <select id="pair-select"><option value="">جاري التحميل...</option></select>
@@ -41,9 +41,9 @@
 
     <script>
         // =========================================================
-        // 1. رابط الـ Worker الخاص بك (الـ Backend)
+        // الرابط الجديد الخاص بك (تم تحديثه)
         // =========================================================
-        const API_BASE_URL = "https://throbbing-flower-1346.05318352256bna.workers.dev";
+        const API_BASE_URL = "https://qubix-engine-new.05318352247aa.workers.dev";
 
         const canvas = document.getElementById('chart');
         const ctx = canvas.getContext('2d');
@@ -63,9 +63,7 @@
         window.addEventListener('resize', resizeCanvas);
         setTimeout(resizeCanvas, 100);
 
-        // =========================================================
-        // 2. طلب الشموع القديمة (API)
-        // =========================================================
+        // 1. جلب الشموع القديمة من الـ API
         async function loadHistory(symbol) {
             try {
                 const res = await fetch(`${API_BASE_URL}/api/market/history?symbol=${symbol}&limit=50`);
@@ -104,6 +102,7 @@
             const chartWidth = canvas.width - padding.left - padding.right;
             const chartHeight = canvas.height - padding.top - padding.bottom;
 
+            // رسم الشبكة
             ctx.strokeStyle = '#2B2B43';
             ctx.lineWidth = 1;
             ctx.beginPath();
@@ -130,6 +129,7 @@
             const spacing = chartWidth / maxCandles;
             const candleWidth = Math.max(2, Math.floor(spacing) - 2);
 
+            // رسم الشموع
             candles.forEach((candle, index) => {
                 const x = padding.left + index * spacing + spacing / 2;
                 const isUp = candle.close >= candle.open;
@@ -151,6 +151,7 @@
                 ctx.fillRect(x - candleWidth / 2, topY, candleWidth, height);
             });
 
+            // رسم علامة السعر الحالي
             const last = candles[candles.length - 1];
             const lastY = getY(last.close);
             const lastColor = last.close >= last.open ? '#089981' : '#F23645';
@@ -165,9 +166,7 @@
             ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
         }
 
-        // =========================================================
-        // 3. طلب البث المباشر (WebSocket)
-        // =========================================================
+        // 2. الاتصال بالبث المباشر (WebSocket)
         const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
         const wsHost = API_BASE_URL.replace('https://', '').replace('http://', '');
         const ws = new WebSocket(`${wsProtocol}${wsHost}/api/market/live`);
@@ -188,7 +187,7 @@
                 });
                 currentSymbol = data.pairs[0].symbol;
                 pairSelect.value = currentSymbol;
-                loadHistory(currentSymbol); // طلب التاريخ فور الاتصال
+                loadHistory(currentSymbol); // جلب التاريخ عند البدء
             }
 
             if (!currentSymbol) return;
@@ -221,7 +220,7 @@
             currentSymbol = e.target.value;
             candles = [];
             drawChart();
-            loadHistory(currentSymbol);
+            loadHistory(currentSymbol); // جلب التاريخ للزوج الجديد
         });
     </script>
 </body>
