@@ -105,22 +105,50 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b111d;border-radius
   data.forEach((d,i)=>{let x=35+i*step+step/2,up=d.close>=d.open;ctx.strokeStyle=up?'#20c997':'#ff657a';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y(d.high));ctx.lineTo(x,y(d.low));ctx.stroke();let top=y(Math.max(d.open,d.close)),bot=y(Math.min(d.open,d.close));ctx.fillRect(x-body/2,top,body,Math.max(1,bot-top))});
   ctx.fillStyle='#91a0b8';ctx.font='12px sans-serif';ctx.textAlign='left';ctx.fillText(max.toFixed(selected.includes('BTC')?2:5),5,15);ctx.fillText(min.toFixed(selected.includes('BTC')?2:5),5,h-5);
  }
- function updatePrice(p){
+ function timeframeSeconds(){
+  const v=$('tf').value;
+  const map={'5s':5,'10s':10,'15s':15,'30s':30,'1m':60,'2m':120,'3m':180,'5m':300,'10m':600,'15m':900,'30m':1800,'1h':3600,'4h':14400,'1d':86400};
+  return map[v]||60;
+ }
+ function updatePrice(p, timestamp){
   if(!Number.isFinite(+p))return;
   lastPrice=+p;$('price').textContent=fmt(lastPrice);$('lastUpdate').textContent='آخر تحديث: '+new Date().toLocaleTimeString();
-  if(candles.length){
-   const d=candles[candles.length-1];d.close=lastPrice;d.high=Math.max(d.high,lastPrice);d.low=Math.min(d.low,lastPrice);
-   $('o').textContent=fmt(d.open);$('h').textContent=fmt(d.high);$('l').textContent=fmt(d.low);$('c').textContent=fmt(d.close);draw();
+  const sec=Number(timestamp)>0?(Number(timestamp)>1e12?Number(timestamp)/1000:Number(timestamp)):Date.now()/1000;
+  const bucket=Math.floor(sec/timeframeSeconds())*timeframeSeconds();
+  if(!candles.length){
+   candles.push({time:bucket,open:lastPrice,high:lastPrice,low:lastPrice,close:lastPrice});
+  }else{
+   let d=candles[candles.length-1];
+   if(bucket>d.time){
+    d={time:bucket,open:d.close,high:lastPrice,low:lastPrice,close:lastPrice};
+    candles.push(d);
+   }else{
+    // لا نغيّر شمعة تاريخية أقدم إذا وصلت رسالة متأخرة.
+    if(bucket>=d.time){d.close=lastPrice;d.high=Math.max(d.high,lastPrice);d.low=Math.min(d.low,lastPrice)}
+   }
   }
+  const d=candles[candles.length-1];
+  $('o').textContent=fmt(d.open);$('h').textContent=fmt(d.high);$('l').textContent=fmt(d.low);$('c').textContent=fmt(d.close);
+  $('candleState').textContent='شموع محدثة من ticks المصدر مباشرة';
+  $('count').textContent=candles.length+' شمعة محمّلة/مبنية';
+  draw();
  }
- function findPrice(obj){
+ function priceFromPayload(obj){
   if(!obj||typeof obj!=='object')return null;
-  const direct=obj[selected]??obj.prices?.[selected]??obj.data?.[selected]??obj.price;
-  if(typeof direct==='number'||typeof direct==='string')return +direct;
-  if(direct&&typeof direct==='object')return +(direct.price??direct.last??direct.close??direct.value);
-  for(const k of ['prices','data','ticks','updates'])if(obj[k]&&typeof obj[k]==='object'){const p=findPrice(obj[k]);if(p!==null)return p}
-  if(obj.symbol===selected||obj.asset===selected||obj.pair===selected)return +(obj.price??obj.last??obj.close??obj.value);
+  const maps=[obj.p,obj.prices,obj.data,obj];
+  for(const m of maps){
+   if(m&&typeof m==='object'&&m[selected]!==undefined){
+    const n=Number(m[selected]);if(Number.isFinite(n))return n;
+   }
+  }
+  if(obj.symbol===selected||obj.asset===selected||obj.pair===selected){
+   const n=Number(obj.price??obj.last??obj.close??obj.value);if(Number.isFinite(n))return n;
+  }
   return null;
+ }
+ function timestampFromPayload(obj){
+  const t=Number(obj?.t??obj?.at??obj?.timestamp??obj?.time);
+  return Number.isFinite(t)&&t>0?t:Date.now();
  }
  async function loadAssets(){
   try{
@@ -164,17 +192,34 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b111d;border-radius
    const symbols=[selected,'EURUSD','EURUSD_otc','BTCUSDT'].filter((v,i,a)=>a.indexOf(v)===i);
    const liveUrl=url('/api/market/live')+'?symbols='+encodeURIComponent(symbols.join(','));
    es=new EventSource(liveUrl);dot('wait','جاري الاتصال ببث SSE…');log('فتح SSE: '+liveUrl);
-   es.onopen=()=>{dot('ok','اتصال SSE مفتوح') ;log('SSE connected')};
-   es.onerror=()=>{dot('bad','خطأ/إعادة محاولة في بث SSE');log('SSE error — قد يكون CORS أو انقطاعًا أو صيغة اتصال مختلفة')};
-   es.onmessage=e=>{try{const j=JSON.parse(e.data);$('raw').textContent=JSON.stringify(j,null,2).slice(0,12000);const p=findPrice(j);if(p!==null&&Number.isFinite(p))updatePrice(p);else if(j.type==='ready')log('وصلت رسالة ready من الخادم');else log('وصلت رسالة SSE لكن لم أتعرف على حقل السعر');}catch(err){log('رسالة SSE غير قابلة للتحليل: '+err.message)}};
-   ['tick','price','market','update'].forEach(type=>es.addEventListener(type,e=>{try{const j=JSON.parse(e.data);const p=findPrice(j);if(p!==null)updatePrice(p)}catch(_){}}));
+   es.onopen=()=>{dot('ok','اتصال SSE مفتوح');log('SSE connected')};
+   es.onerror=()=>{dot('bad','انقطع البث أو تتم إعادة الاتصال');log('SSE error — المتصفح سيحاول إعادة الاتصال تلقائيًا')};
+   const handle=(eventName,e)=>{
+    try{
+     const j=JSON.parse(e.data);
+     $('raw').textContent=JSON.stringify({event:eventName,data:j},null,2).slice(0,12000);
+     if(eventName==='ready'){
+      const initial=j.prices&&j.prices[selected];
+      if(initial!==undefined)updatePrice(Number(initial),j.at);
+      dot('ok','تم استلام ready — الأزواج: '+(j.symbols||[]).length);
+      log('ready: '+(j.symbols||[]).join(', '));
+      return;
+     }
+     const p=priceFromPayload(j);
+     if(p!==null)updatePrice(p,timestampFromPayload(j));
+    }catch(err){log('تعذر تحليل '+eventName+': '+err.message)}
+   };
+   es.addEventListener('ready',e=>handle('ready',e));
+   es.addEventListener('tick',e=>handle('tick',e));
+   // احتياطًا للرسائل التي لا تحمل اسم event مخصصًا.
+   es.onmessage=e=>handle('message',e);
   }catch(e){dot('bad','تعذر إنشاء اتصال SSE');log('SSE: '+e.message)}
  }
  function start(){selected=$('symbol').value;$('symbolName').textContent=selected;loadAssets();connectHistory();connectLive()}
  $('connect').onclick=start;$('disconnect').onclick=()=>{if(es)es.close();es=null;dot('bad','تم إيقاف البث يدويًا');log('تم إيقاف SSE')};
  $('reload').onclick=connectHistory;$('assetsBtn').onclick=loadAssets;
  $('symbol').onchange=()=>{selected=$('symbol').value;$('symbolName').textContent=selected;renderAssets();connectHistory();connectLive()};
- $('tf').onchange=connectHistory;
+ $('tf').onchange=()=>{connectHistory()};
  draw();start();
 })();
 </script>
