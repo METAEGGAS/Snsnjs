@@ -19,7 +19,10 @@
         #trading-screen { display: none; flex-direction: column; height: 100%; }
         .top-bar { background: #1e2329; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2b3139; }
         .top-bar h1 { margin: 0; font-size: 20px; color: #fcd535; }
-        .balance-box { background: #2b3139; padding: 8px 15px; border-radius: 5px; font-weight: bold; color: #0ecb81; margin-left: 15px;}
+        .user-info { display: flex; align-items: center; gap: 15px; font-size: 14px; }
+        .balance-box { background: #2b3139; padding: 8px 15px; border-radius: 5px; font-weight: bold; color: #0ecb81; cursor: pointer; border: 1px solid #474d57; }
+        .balance-box:hover { background: #383f48; }
+        .uid-text { color: #848e9c; font-size: 12px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .logout-btn { background: #f6465d; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
         
         .chart-area { flex: 1; position: relative; background: #1e2329; margin: 15px; border-radius: 8px; border: 1px solid #2b3139; overflow: hidden; }
@@ -54,9 +57,11 @@
             <div>
                 <h1>QUBIX</h1>
             </div>
-            <div style="display:flex; align-items:center;">
-                <div class="balance-box">الرصيد: <span id="user-balance">0.00</span> $</div>
-                <span id="user-email" style="margin-left: 15px; color: #848e9c; font-size: 14px;"></span>
+            <div class="user-info">
+                <div class="uid-text" id="user-uid" title="معرف المستخدم">UID: ...</div>
+                <div class="balance-box" onclick="fetchBalance()" title="اضغط لتحديث الرصيد">
+                    الرصيد: <span id="user-balance">0.00</span> $
+                </div>
                 <button class="logout-btn" onclick="logout()">خروج</button>
             </div>
         </div>
@@ -95,10 +100,11 @@
 
     <script type="module">
         // ==========================================
-        // 1. إعدادات Firebase (تسجيل الدخول)
+        // 1. إعدادات Firebase
         // ==========================================
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBvzfJOOjRFZnTgTUrwEZQPr8Ba7zKKlNg",
@@ -112,15 +118,49 @@
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
+        const db = getFirestore(app);
+        
         window.firebaseAuth = auth;
+        window.firebaseDb = db;
+
+        // دالة جلب الرصيد (عالمية ليتم استدعاؤها من الزر)
+        window.fetchBalance = async () => {
+            const user = auth.currentUser;
+            if (!user) return;
+            
+            const balanceEl = document.getElementById('user-balance');
+            balanceEl.textContent = "..."; // مؤشر تحميل
+
+            try {
+                const userRef = doc(db, "users", user.uid);
+                const userDoc = await getDoc(userRef);
+                
+                if (userDoc.exists()) {
+                    const balance = userDoc.data().balance || 0;
+                    balanceEl.textContent = balance.toFixed(2);
+                } else {
+                    balanceEl.textContent = "0.00";
+                }
+            } catch (e) {
+                console.error("Error fetching balance:", e);
+                balanceEl.textContent = "Error";
+            }
+        };
 
         onAuthStateChanged(auth, (user) => {
             if (user) {
                 document.getElementById('auth-screen').style.display = 'none';
                 document.getElementById('trading-screen').style.display = 'flex';
-                document.getElementById('user-email').textContent = user.email;
-                setTimeout(resizeCanvas, 100); // إعادة ضبط حجم الرسم البياني بعد إظهار الشاشة
-                connectWebSocket(); // تشغيل البث المباشر
+                
+                // عرض الإيميل والـ UID
+                document.getElementById('user-uid').title = user.uid;
+                document.getElementById('user-uid').textContent = "UID: " + user.uid.substring(0, 8) + "...";
+                
+                // جلب الرصيد لأول مرة
+                fetchBalance();
+
+                setTimeout(resizeCanvas, 100); 
+                connectWebSocket(); 
             } else {
                 document.getElementById('auth-screen').style.display = 'block';
                 document.getElementById('trading-screen').style.display = 'none';
@@ -175,7 +215,6 @@
             const chartWidth = canvas.width - padding.left - padding.right;
             const chartHeight = canvas.height - padding.top - padding.bottom;
 
-            // رسم الشبكة
             ctx.strokeStyle = '#2b3139';
             ctx.lineWidth = 1;
             ctx.beginPath();
@@ -202,7 +241,6 @@
             const spacing = chartWidth / maxCandles;
             const candleWidth = Math.max(2, Math.floor(spacing) - 2);
 
-            // رسم الشموع
             candles.forEach((candle, index) => {
                 const x = padding.left + index * spacing + spacing / 2;
                 const isUp = candle.close >= candle.open;
@@ -224,7 +262,6 @@
                 ctx.fillRect(x - candleWidth / 2, topY, candleWidth, height);
             });
 
-            // رسم السعر الحالي
             const last = candles[candles.length - 1];
             const lastY = getY(last.close);
             const lastColor = last.close >= last.open ? '#0ecb81' : '#f6465d';
@@ -239,7 +276,6 @@
             ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
         }
 
-        // الاتصال بالبث المباشر
         function connectWebSocket() {
             if (ws) ws.close();
             
@@ -250,7 +286,6 @@
             ws.onmessage = (event) => {
                 const data = JSON.parse(event.data);
 
-                // تعبئة القائمة عند أول اتصال
                 if (document.getElementById('symbol-select').options.length <= 1 && data.pairs) {
                     const select = document.getElementById('symbol-select');
                     select.innerHTML = '';
@@ -267,11 +302,9 @@
                 const pairData = data.pairs.find(p => p.symbol === currentSymbol);
                 if (!pairData) return;
 
-                // تحديث الأسعار
                 previousPrice = latestPrice;
                 latestPrice = pairData.lastPrice;
 
-                // تحديث واجهة السعر
                 document.getElementById('current-symbol').textContent = currentSymbol;
                 const priceEl = document.getElementById('current-price');
                 priceEl.textContent = latestPrice.toFixed(4);
@@ -279,9 +312,8 @@
                 if (latestPrice > previousPrice) priceEl.className = 'price-up';
                 else if (latestPrice < previousPrice) priceEl.className = 'price-down';
 
-                // تحديث الشموع
                 const currentTime = pairData.timestamp;
-                const bucketTime = Math.floor(currentTime / 5000) * 5000; // فريم 5 ثواني
+                const bucketTime = Math.floor(currentTime / 5000) * 5000;
 
                 const currentCandle = candles[candles.length - 1];
                 
@@ -298,7 +330,6 @@
             };
         }
 
-        // تغيير الزوج
         document.getElementById('symbol-select').addEventListener('change', (e) => {
             currentSymbol = e.target.value;
             candles = []; 
@@ -343,6 +374,7 @@
                 
                 if (data.success) {
                     alert(`✅ تم فتح الصفقة!\nالمبلغ: $${amount}\nالمدة: ${duration} ثانية`);
+                    fetchBalance(); // تحديث الرصيد فوراً بعد الخصم
                 } else {
                     alert(`❌ فشل: ${data.error}`);
                 }
