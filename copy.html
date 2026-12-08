@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QUBIX - نسخ المتداولين</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #0b0e11; color: #eaecef; margin: 0; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        h1 { color: #fcd535; margin: 0; }
+        .back-btn { background: #2962FF; color: white; text-decoration: none; padding: 10px 20px; border-radius: 5px; }
+        table { width: 100%; border-collapse: collapse; background: #1e2329; border-radius: 8px; overflow: hidden; }
+        th, td { padding: 15px; text-align: right; border-bottom: 1px solid #2b3139; }
+        th { background: #2b3139; color: #848e9c; }
+        .btn-copy { background: #0ecb81; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-copy:hover { background: #0ea86a; }
+        .btn-stop { background: #f6465d; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; }
+        .modal-content { background: #1e2329; padding: 20px; border-radius: 8px; width: 300px; text-align: center; }
+        .modal-content input { width: 80%; padding: 10px; margin: 10px 0; background: #2b3139; border: 1px solid #474d57; color: white; border-radius: 5px; }
+        .modal-content button { width: 45%; padding: 10px; margin-top: 10px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>👥 قائمة المتداولين</h1>
+        <a href="index.html" class="back-btn">العودة للتداول</a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>المعرف (UID)</th>
+                <th>الرصيد الحالي</th>
+                <th>الإجراء</th>
+            </tr>
+        </thead>
+        <tbody id="users-table-body">
+            <tr><td colspan="4" style="text-align:center;">جاري تحميل البيانات...</td></tr>
+        </tbody>
+    </table>
+
+    <!-- نافذة إدخال مبلغ النسخ -->
+    <div id="copy-modal" class="modal">
+        <div class="modal-content">
+            <h3>نسخ المتداول</h3>
+            <p style="color: #848e9c; font-size: 14px;" id="modal-uid-display">UID: ...</p>
+            <input type="number" id="copy-amount" placeholder="أدخل المبلغ ($)" value="10">
+            <br>
+            <button onclick="confirmCopy()" style="background:#0ecb81; color:white;">تأكيد النسخ</button>
+            <button onclick="closeModal()" style="background:#474d57; color:white;">إلغاء</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+        import { getFirestore, collection, getDocs, doc, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBvzfJOOjRFZnTgTUrwEZQPr8Ba7zKKlNg",
+            authDomain: "hhhxh-5ebe4.firebaseapp.com",
+            projectId: "hhhxh-5ebe4",
+            storageBucket: "hhhxh-5ebe4.firebasestorage.app",
+            messagingSenderId: "79243000696",
+            appId: "1:79243000696:web:ee0fb2d2ccce791954e68d"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+        let selectedLeaderId = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                await loadUsers();
+            } else {
+                alert("يجب تسجيل الدخول أولاً!");
+                window.location.href = "index.html";
+            }
+        });
+
+        async function loadUsers() {
+            const tbody = document.getElementById('users-table-body');
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">جاري التحميل...</td></tr>';
+            
+            try {
+                const usersSnapshot = await getDocs(collection(db, "users"));
+                tbody.innerHTML = '';
+                let index = 1;
+
+                for (const userDoc of usersSnapshot.docs) {
+                    const userId = userDoc.id;
+                    const userData = userDoc.data();
+
+                    // تجاهل المستخدم نفسه (لا يمكنه نسخ نفسه)
+                    if (userId === currentUser.uid) continue;
+
+                    const balance = userData.balance || 0;
+
+                    // هل المستخدم الحالي ينسخ هذا الشخص بالفعل؟
+                    const followerDocRef = doc(db, "followers", `${currentUser.uid}_${userId}`);
+                    const followerDoc = await getDoc(followerDocRef);
+                    const isFollowing = followerDoc.exists();
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${index++}</td>
+                        <td style="font-size:12px; color:#848e9c;">${userId.substring(0, 10)}...</td>
+                        <td style="color:#0ecb81; font-weight:bold;">$${balance.toFixed(2)}</td>
+                        <td>
+                            ${isFollowing 
+                                ? `<button class="btn-stop" onclick="stopCopy('${userId}')">إيقاف النسخ</button>` 
+                                : `<button class="btn-copy" onclick="openCopyModal('${userId}')">نسخ</button>`}
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+
+                if (tbody.innerHTML === '') {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">لا يوجد متداولون آخرون.</td></tr>';
+                }
+
+            } catch (error) {
+                console.error(error);
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:red;">حدث خطأ في جلب البيانات</td></tr>';
+            }
+        }
+
+        window.openCopyModal = (leaderId) => {
+            selectedLeaderId = leaderId;
+            document.getElementById('modal-uid-display').textContent = "UID: " + leaderId.substring(0, 10) + "...";
+            document.getElementById('copy-modal').style.display = 'flex';
+        };
+
+        window.closeModal = () => {
+            document.getElementById('copy-modal').style.display = 'none';
+            selectedLeaderId = null;
+        };
+
+        window.confirmCopy = async () => {
+            if (!selectedLeaderId) return;
+            const amount = parseFloat(document.getElementById('copy-amount').value);
+            if (amount <= 0) return alert("أدخل مبلغاً صحيحاً");
+
+            try {
+                // حفظ عملية النسخ في مجموعة followers
+                // معرف المستند سيكون مزيجاً من معرف المبتدئ ومعرف الخبير لمنع التكرار
+                const followerId = `${currentUser.uid}_${selectedLeaderId}`;
+                const followData = {
+                    followerId: currentUser.uid,
+                    leaderId: selectedLeaderId,
+                    amount: amount,
+                    createdAt: Date.now()
+                };
+
+                await setDoc(doc(db, "followers", followerId), followData);
+                alert("✅ تم تفعيل النسخ بنجاح! سيتم نسخ صفقات هذا المتداول تلقائياً.");
+                closeModal();
+                loadUsers(); // إعادة تحميل الجدول لتحديث الأزرار
+
+            } catch (error) {
+                console.error(error);
+                alert("حدث خطأ أثناء عملية النسخ: " + error.message);
+            }
+        };
+
+        window.stopCopy = async (leaderId) => {
+            if (!confirm("هل أنت متأكد من إيقاف النسخ؟")) return;
+            
+            try {
+                const followerId = `${currentUser.uid}_${leaderId}`;
+                await deleteDoc(doc(db, "followers", followerId));
+                alert("تم إيقاف النسخ.");
+                loadUsers(); // إعادة تحميل الجدول
+            } catch (error) {
+                console.error(error);
+                alert("حدث خطأ أثناء إيقاف النسخ: " + error.message);
+            }
+        };
+    </script>
+</body>
+</html>
