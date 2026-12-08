@@ -1,4 +1,3 @@
- 
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -181,18 +180,25 @@
             });
         }
 
+        // ✅ تم إزالة orderBy لحل مشكلة الـ Index نهائياً
         function startTradesListener(uid) {
             if (tradesUnsubscribe) tradesUnsubscribe();
-            const q = query(collection(db, "trades"), where("userId", "==", uid), orderBy("createdAt", "desc"), limit(10));
+            const q = query(collection(db, "trades"), where("userId", "==", uid), limit(20));
             
             tradesUnsubscribe = onSnapshot(q, (snapshot) => {
                 const tbody = document.getElementById('history-table-body');
                 tbody.innerHTML = '';
                 
+                const trades = [];
                 snapshot.forEach((docSnap) => {
-                    const trade = docSnap.data();
-                    const tradeId = docSnap.id;
-                    
+                    trades.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                // ترتيب يدوي من الأحدث للأقدم
+                trades.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                const recentTrades = trades.slice(0, 10);
+                
+                recentTrades.forEach((trade) => {
+                    const tradeId = trade.id;
                     const date = new Date(trade.createdAt).toLocaleTimeString('ar-EG');
                     let resultText = trade.status === 'open' ? 'جارية' : (trade.status === 'won' ? 'ربح' : 'خسارة');
                     let resultColor = trade.status === 'won' ? '#0ecb81' : (trade.status === 'lost' ? '#f6465d' : '#848e9c');
@@ -389,6 +395,9 @@
             } catch (e) { alert("خطأ في الاتصال"); }
             finally { btn.textContent = originalText; btn.disabled = false; }
         }
+
+        // ✅ جعل الدالة متاحة للـ onclick
+        window.executeTrade = executeTrade;
     </script>
 </body>
 </html>
