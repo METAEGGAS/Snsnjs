@@ -609,24 +609,24 @@ try {
    minCopyAmount:v.min,maxCopyAmount:v.max??0,stopBalance:v.stop,createdAt:Date.now()};
  }
  function copyService(s){return {
-  // Server-published directory only. Never list private users documents from a browser.
-  async listCopyAccounts(cursor=null){
+  // Match the standalone copy page: load users once and pass only UID and balance to the leaderboard.
+  async listCopyAccounts(){
    if(!otcSessionLive(s))throw Error('سجّل الدخول لعرض حسابات النسخ.');
-   const pageSize=24, ref=F.collection(db,'qxCopyAccounts');
-   const constraints=[F.orderBy(F.documentId()),...(cursor===null?[]:[F.startAfter(cursor)]),F.limit(pageSize+1)];
    try{
-    const snap=await F.getDocsFromServer(F.query(ref,...constraints));
+    const snap=await F.getDocs(F.collection(db,'users'));
     if(!otcSessionLive(s))throw Error('انتهت الجلسة.');
-    const docs=snap.docs.slice(0,pageSize),rows=[];
-    for(const entry of docs){
-     const id=entry.id;if(id===s.user.uid||id.length>128||/[\/\x00-\x1F\x7F]/.test(id))continue;
-     const v=entry.data(), balance=v.publicBalance;
-     rows.push({id,name:typeof v.displayName==='string'?v.displayName.trim().slice(0,64):'',publicBalance:typeof balance==='number'&&Number.isFinite(balance)&&balance>=0?balance:null});
+    const rows=[];
+    for(const entry of snap.docs){
+     if(entry.id===s.user.uid)continue;
+     const balance=entry.data().balance||0;
+     if(typeof balance!=='number')throw Error('Invalid trader balance');
+     rows.push({id:entry.id,publicBalance:balance});
     }
-    return {rows,cursor:docs.at(-1)?.id??cursor,more:snap.docs.length>pageSize};
+    return {rows,cursor:null,more:false};
    }catch(e){
     if(!otcSessionLive(s))throw Error('انتهت الجلسة.');
-    throw Error(e?.code==='permission-denied'?'لا يتوفر إذن قراءة دليل حسابات النسخ على الخادم.':'تعذّر تحميل حسابات النسخ. حاول مرة أخرى.');
+    console.error(e);
+    throw Error(e?.code==='permission-denied'?'رفض Firestore قراءة قائمة المستخدمين.':'حدث خطأ في جلب البيانات');
    }
   },
   async readCopy(leaderId){
