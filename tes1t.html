@@ -171,25 +171,15 @@
         const INITIAL_BALANCE = 15000;
         const WELCOME_FLAG = "welcomeBonusGranted";
 
-        // ✅ قائمة الأزواج السابقة (مع تمييز OTC للوهمية)
-        const ALL_PAIRS = [
-            { symbol: "EUR/USD", real: true },
-            { symbol: "AUD/USD", real: true },
-            { symbol: "TRY/USD", real: true },
-            { symbol: "NZD/CAD", real: true },
-            { symbol: "AUD/CHF", real: true },
-            { symbol: "AUD/NZD", real: true },
-            { symbol: "CHF/JPY", real: true },
-            { symbol: "GBP/JPY", real: true },
-            { symbol: "GBP/USD", real: true },
-            { symbol: "JPY/USD", real: true },
-            { symbol: "USD/CHF", real: true },
-            { symbol: "GBP/NZD", real: true },
-            { symbol: "BTC/USDT", real: true },
-            // الأزواج الوهمية (سيتم توليدها بواسطة محرك الأسعار الوهمي)
-            { symbol: "EUR/USD (OTC)", real: false },
-            { symbol: "GBP/JPY (OTC)", real: false },
-            { symbol: "BTC/USDT (OTC)", real: false }
+        // ✅ قائمة الأزواج الوهمية (التي كان الخادم يدعمها) مع إضافة (OTC)
+        const OTC_PAIRS = [
+            "EUR/USD (OTC)", "AUD/USD (OTC)", "TRY/USD (OTC)", "NZD/CAD (OTC)", 
+            "AUD/CHF (OTC)", "AUD/NZD (OTC)", "CHF/JPY (OTC)", "GBP/JPY (OTC)", 
+            "GBP/USD (OTC)", "JPY/USD (OTC)", "USD/CHF (OTC)", "GBP/NZD (OTC)", 
+            "BTC/USDT (OTC)", "ETH/USDT (OTC)", "BNB/USDT (OTC)", "SOL/USDT (OTC)", 
+            "XRP/USDT (OTC)", "ADA/USDT (OTC)", "DOGE/USDT (OTC)", "AVAX/USDT (OTC)", 
+            "DOT/USDT (OTC)", "LINK/USDT (OTC)", "MATIC/USDT (OTC)", "LTC/USDT (OTC)", 
+            "UNI/USDT (OTC)", "ATOM/USDT (OTC)"
         ];
 
         onAuthStateChanged(auth, async (user) => {
@@ -198,7 +188,7 @@
                 document.getElementById('trading-screen').style.display = 'flex';
                 
                 setTimeout(resizeCanvas, 100); 
-                initMarketPairs();
+                await initMarketPairs(); // جلب الأزواج الحقيقية ودمجها
                 connectWebSocket(); 
                 
                 startBalanceListener(user.uid);
@@ -464,18 +454,17 @@
             ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
         }
 
-        // ✅ دالة جلب الشموع التاريخية من Biquote
         async function loadHistoricalCandles(symbol) {
-            if (symbol.includes('OTC')) return; // لا نجلب شموع للأزواج الوهمية
+            if (symbol.includes('OTC')) return;
             
             try {
                 const bqSymbol = symbol.replace('/', '');
+                // استخدام شموع 1 دقيقة
                 const response = await fetch(`https://biquote.io/api/${bqSymbol}/ohlc?interval=1m&limit=50`);
                 if (!response.ok) return;
                 
                 const data = await response.json();
                 if (data && data.bars && data.bars.length > 0) {
-                    // Biquote يرجع الشموع من الأحدث للأقدم، نعكسها لتكون من الأقدم للأحدث
                     const historicalCandles = data.bars
                         .filter(b => !b.isOpen)
                         .reverse()
@@ -487,21 +476,25 @@
                             timestamp: new Date(b.openTime).getTime()
                         }));
                     
-                    candles = historicalCandles;
-                    if (candles.length > 0) {
+                    if (historicalCandles.length > 0) {
+                        candles = historicalCandles;
                         latestPrice = candles[candles.length - 1].close;
                         document.getElementById('current-price').textContent = latestPrice.toFixed(4);
+                        drawChart();
                     }
-                    drawChart();
                 }
             } catch (e) {
                 console.error("Historical candles error:", e);
             }
         }
 
-        // ✅ دالة جلب السعر من Biquote
         async function fetchBiquotePrice(symbol) {
-            if (symbol.includes('OTC')) return null; // الأزواج الوهمية لا تستخدم biquote
+            if (symbol.includes('OTC')) {
+                // توليد سعر وهمي بسيط للأزواج الوهمية ليبدو الشارت حياً
+                if (latestPrice === 0) return 1.0000;
+                const change = (Math.random() - 0.5) * 0.002;
+                return latestPrice * (1 + change);
+            }
             
             try {
                 const formattedSymbol = symbol.replace('/', '');
@@ -516,16 +509,56 @@
             }
         }
 
-        function initMarketPairs() {
+        // ✅ دالة جلب الأزواج الحقيقية من المصدر ودمجها مع الوهمية
+        async function initMarketPairs() {
             const select = document.getElementById('symbol-select');
+            select.innerHTML = '<option value="">جاري جلب الأزواج...</option>';
+            
+            let realPairs = [];
+            try {
+                const response = await fetch("https://biquote.io/api/symbols");
+                if (response.ok) {
+                    const symbols = await response.json();
+                    // تصفية الأزواج لتكون بصيغة XXX/YYY
+                    realPairs = symbols
+                        .filter(s => s.length === 6 && !s.includes('USDT')) 
+                        .map(s => `${s.substring(0, 3)}/${s.substring(3)}`);
+                }
+            } catch (e) {
+                console.error("Failed to fetch real pairs", e);
+            }
+
+            // إضافة أزواج الكريبتو الحقيقية
+            realPairs.push("BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT");
+
             select.innerHTML = '';
-            ALL_PAIRS.forEach(pair => {
+            
+            // 1. إضافة الأزواج الحقيقية أولاً
+            if (realPairs.length > 0) {
+                const optgroupReal = document.createElement('optgroup');
+                optgroupReal.label = "أزواج حقيقية (Live)";
+                realPairs.forEach(symbol => {
+                    const opt = document.createElement('option');
+                    opt.value = symbol; 
+                    opt.textContent = symbol;
+                    optgroupReal.appendChild(opt);
+                });
+                select.appendChild(optgroupReal);
+            }
+
+            // 2. إضافة الأزواج الوهمية (OTC)
+            const optgroupOTC = document.createElement('optgroup');
+            optgroupOTC.label = "أزواج وهمية (OTC)";
+            OTC_PAIRS.forEach(symbol => {
                 const opt = document.createElement('option');
-                opt.value = pair.symbol; 
-                opt.textContent = pair.real ? pair.symbol : `${pair.symbol}`;
-                select.appendChild(opt);
+                opt.value = symbol; 
+                opt.textContent = symbol;
+                optgroupOTC.appendChild(opt);
             });
-            currentSymbol = ALL_PAIRS[0].symbol;
+            select.appendChild(optgroupOTC);
+
+            // اختيار أول زوج حقيقي كافتراضي
+            currentSymbol = realPairs.length > 0 ? realPairs[0] : OTC_PAIRS[0];
             select.value = currentSymbol;
             document.getElementById('current-symbol').textContent = currentSymbol;
         }
@@ -533,7 +566,6 @@
         function connectWebSocket() {
             if (fetchInterval) clearInterval(fetchInterval);
             
-            // تحميل الشموع التاريخية أولاً
             loadHistoricalCandles(currentSymbol);
             
             fetchInterval = setInterval(async () => {
