@@ -398,6 +398,7 @@
         
         let currentSymbol = null, candles = [], latestPrice = 0, previousPrice = 0, ws = null;
         let rawCandles = [];
+        let tickHistory = []; 
         let currentTimeframe = 60; // بالثواني
         const maxCandles = 50;
         let fetchInterval = null;
@@ -468,27 +469,24 @@
             ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
         }
 
-        // دالة تحديث الشموع بناءً على الفريم
+        // ✅ دالة تحديث الشموع (التجميع الصحيح)
         function updateCandles(price, timestamp) {
+            tickHistory.push({ price, timestamp });
+
             const bucketTime = Math.floor(timestamp / (currentTimeframe * 1000)) * (currentTimeframe * 1000);
-            
-            const currentCandle = rawCandles[rawCandles.length - 1];
-            
-            if (!currentCandle || bucketTime > currentCandle.timestamp) {
-                rawCandles.push({ 
-                    open: price, 
-                    high: price, 
-                    low: price, 
-                    close: price, 
-                    timestamp: bucketTime 
-                });
+            let currentCandle = rawCandles.find(c => c.timestamp === bucketTime);
+
+            if (!currentCandle) {
+                currentCandle = { open: price, high: price, low: price, close: price, timestamp: bucketTime };
+                rawCandles.push(currentCandle);
+                rawCandles.sort((a, b) => a.timestamp - b.timestamp);
                 if (rawCandles.length > maxCandles) rawCandles.shift();
             } else {
                 currentCandle.close = price;
                 currentCandle.high = Math.max(currentCandle.high, price);
                 currentCandle.low = Math.min(currentCandle.low, price);
             }
-            
+
             candles = [...rawCandles];
             drawChart();
         }
