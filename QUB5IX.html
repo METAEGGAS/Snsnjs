@@ -93,8 +93,6 @@
                     <option value="30">30 ثانية</option>
                     <option value="60" selected>دقيقة واحدة</option>
                     <option value="300">5 دقائق</option>
-                    <option value="900">15 دقيقة</option>
-                    <option value="3600">ساعة</option>
                 </select>
             </div>
             <div class="input-group">
@@ -397,8 +395,7 @@
         const chartArea = document.querySelector('.chart-area');
         
         let currentSymbol = null, candles = [], latestPrice = 0, previousPrice = 0, ws = null;
-        let rawCandles = [];
-        let tickHistory = []; 
+        let rawTicks = []; // تخزين جميع الأسعار الخام (لحظية)
         let currentTimeframe = 60; // بالثواني
         const maxCandles = 50;
         let fetchInterval = null;
@@ -469,47 +466,67 @@
             ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
         }
 
-        // ✅ دالة تحديث الشموع (التجميع الصحيح)
-        function updateCandles(price, timestamp) {
-            tickHistory.push({ price, timestamp });
+        // ✅ تجميع الشموع من الأسعار الخام (Ticks) بناءً على الفريم
+        function buildCandlesFromTicks() {
+            if (rawTicks.length === 0) return;
+            
+            // ترتيب الأسعار حسب الوقت
+            rawTicks.sort((a, b) => a.timestamp - b.timestamp);
 
-            const bucketTime = Math.floor(timestamp / (currentTimeframe * 1000)) * (currentTimeframe * 1000);
-            let currentCandle = rawCandles.find(c => c.timestamp === bucketTime);
+            const grouped = {};
+            rawTicks.forEach(tick => {
+                const bucketTime = Math.floor(tick.timestamp / (currentTimeframe * 1000)) * (currentTimeframe * 1000);
+                
+                if (!grouped[bucketTime]) {
+                    grouped[bucketTime] = { 
+                        open: tick.price, 
+                        high: tick.price, 
+                        low: tick.price, 
+                        close: tick.price, 
+                        timestamp: bucketTime 
+                    };
+                } else {
+                    grouped[bucketTime].high = Math.max(grouped[bucketTime].high, tick.price);
+                    grouped[bucketTime].low = Math.min(grouped[bucketTime].low, tick.price);
+                    grouped[bucketTime].close = tick.price;
+                }
+            });
 
-            if (!currentCandle) {
-                currentCandle = { open: price, high: price, low: price, close: price, timestamp: bucketTime };
-                rawCandles.push(currentCandle);
-                rawCandles.sort((a, b) => a.timestamp - b.timestamp);
-                if (rawCandles.length > maxCandles) rawCandles.shift();
-            } else {
-                currentCandle.close = price;
-                currentCandle.high = Math.max(currentCandle.high, price);
-                currentCandle.low = Math.min(currentCandle.low, price);
+            candles = Object.values(grouped);
+            
+            // الاحتفاظ بآخر 50 شمعة فقط
+            if (candles.length > maxCandles) {
+                candles = candles.slice(candles.length - maxCandles);
             }
-
-            candles = [...rawCandles];
+            
             drawChart();
         }
 
         async function loadHistoricalCandles(symbol) {
             try {
                 if (symbol.includes('OTC')) {
+                    // للأزواج الوهمية، نطلب الشموع التاريخية من الخادم (التي يولدها بدقة دقيقة)
                     const encodedSymbol = encodeURIComponent(symbol);
-                    const response = await fetch(`${API_BASE_URL}/api/market/history?symbol=${encodedSymbol}&limit=50`);
+                    const response = await fetch(`${API_BASE_URL}/api/market/history?symbol=${encodedSymbol}&limit=100`);
                     if (!response.ok) return;
                     const data = await response.json();
+                    
                     if (data && data.length > 0) {
-                        rawCandles = data.map(c => ({
-                            open: c.open, high: c.high, low: c.low, close: c.close, timestamp: c.timestamp
-                        }));
-                        candles = [...rawCandles];
-                        if (candles.length > 0) {
-                            latestPrice = candles[candles.length - 1].close;
-                            document.getElementById('current-price').textContent = latestPrice.toFixed(4);
-                        }
-                        drawChart();
+                        // نقوم بتحويل كل شمعة دقيقة إلى 12 "نبضة سعرية" لتسهيل التجميع لاحقاً
+                        rawTicks = [];
+                        data.forEach(candle => {
+                            // إضافة 12 نقطة وهمية داخل كل دقيقة (كل 5 ثوانٍ)
+                            for (let i = 0; i < 12; i++) {
+                                rawTicks.push({
+                                    price: candle.open + ((candle.close - candle.open) * (i / 11)),
+                                    timestamp: candle.timestamp + (i * 5000)
+                                });
+                            }
+                        });
+                        buildCandlesFromTicks();
                     }
                 } else {
+                    // للأزواج الحقيقية، نطلب من Biquote بناءً على الفريم
                     const bqSymbol = symbol.replace('/', '');
                     let interval = "1m";
                     if (currentTimeframe === 300) interval = "5m";
@@ -521,21 +538,19 @@
                     
                     const data = await response.json();
                     if (data && data.bars && data.bars.length > 0) {
-                        const historicalCandles = data.bars
+                        candles = data.bars
                             .filter(b => !b.isOpen)
                             .reverse()
                             .map(b => ({
                                 open: b.open, high: b.high, low: b.low, close: b.close,
                                 timestamp: new Date(b.openTime).getTime()
                             }));
-                        
-                        if (historicalCandles.length > 0) {
-                            rawCandles = historicalCandles;
-                            candles = [...rawCandles];
+                            
+                        if (candles.length > 0) {
                             latestPrice = candles[candles.length - 1].close;
                             document.getElementById('current-price').textContent = latestPrice.toFixed(4);
-                            drawChart();
                         }
+                        drawChart();
                     }
                 }
             } catch (e) {
@@ -604,10 +619,7 @@
         window.changeTimeframe = () => {
             const select = document.getElementById('timeframe-select');
             currentTimeframe = parseInt(select.value);
-            rawCandles = [];
-            candles = [];
-            drawChart();
-            loadHistoricalCandles(currentSymbol);
+            buildCandlesFromTicks(); // إعادة التجميع بناءً على الفريم الجديد
         };
 
         function connectWebSocket() {
@@ -633,7 +645,11 @@
                         if (latestPrice > previousPrice) priceEl.className = 'price-up';
                         else if (latestPrice < previousPrice) priceEl.className = 'price-down';
 
-                        updateCandles(latestPrice, pairData.timestamp);
+                        // إضافة السعر إلى المخزن الخام
+                        rawTicks.push({ price: latestPrice, timestamp: pairData.timestamp });
+                        if (rawTicks.length > 2000) rawTicks.shift(); // الاحتفاظ بآخر 2000 نبضة فقط
+                        
+                        buildCandlesFromTicks();
                     }
                 }
             };
@@ -655,14 +671,14 @@
                     if (latestPrice > previousPrice) priceEl.className = 'price-up';
                     else if (latestPrice < previousPrice) priceEl.className = 'price-down';
 
-                    updateCandles(latestPrice, Date.now());
+                    // للأزواج الحقيقية، نعتمد على شموع Biquote فقط
                 }
             }, 1500);
         }
 
         document.getElementById('symbol-select').addEventListener('change', (e) => {
             currentSymbol = e.target.value;
-            rawCandles = []; 
+            rawTicks = []; 
             candles = [];
             drawChart();
             connectWebSocket();
