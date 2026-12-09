@@ -36,13 +36,11 @@
         .history-table th { color:#848e9c; border-bottom:1px solid #2b3139; padding: 5px; }
         .history-table td { padding: 5px; border-bottom: 1px solid #2b3139; }
         
-        /* Popups */
         .popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1e2329; padding: 30px 50px; border-radius: 10px; text-align: center; box-shadow: 0 0 30px rgba(0,0,0,0.9); display: none; z-index: 1000; border: 2px solid #474d57; width: 80%; max-width: 600px; }
         #result-popup h2 { margin: 0 0 10px 0; font-size: 32px; }
         #result-popup p { margin: 0 0 20px 0; font-size: 22px; font-weight: bold; }
         .popup-btn { padding: 10px 30px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; background: #2962FF; color: white; }
         
-        /* Leaderboard specific */
         #leaderboard-popup { width: 90%; max-width: 700px; text-align: right; padding: 20px; }
         #leaderboard-popup h2 { color: #fcd535; margin-top: 0; text-align: center; }
         .leaderboard-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
@@ -116,14 +114,12 @@
         </div>
     </div>
 
-    <!-- Popup النتيجة -->
     <div id="result-popup" class="popup">
         <h2 id="popup-title"></h2>
         <p id="popup-pnl"></p>
         <button class="popup-btn" onclick="document.getElementById('result-popup').style.display='none'">إغلاق</button>
     </div>
 
-    <!-- Popup صدارة المتداولين -->
     <div id="leaderboard-popup" class="popup">
         <h2>🏆 صدارة المتداولين</h2>
         <p style="text-align:center; color:#848e9c; font-size:14px;">أعلى 10 متداولين حسب صافي الربح</p>
@@ -175,20 +171,25 @@
         const INITIAL_BALANCE = 15000;
         const WELCOME_FLAG = "welcomeBonusGranted";
 
+        // قائمة الأزواج التي سنعرضها (يجب أن تكون مدعومة في biquote)
+        const AVAILABLE_PAIRS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "BTC/USDT"];
+
         onAuthStateChanged(auth, async (user) => {
             if (user) {
                 document.getElementById('auth-screen').style.display = 'none';
                 document.getElementById('trading-screen').style.display = 'flex';
                 
                 setTimeout(resizeCanvas, 100); 
+                initMarketPairs(); // تعبئة القائمة
                 connectWebSocket(); 
                 
                 startBalanceListener(user.uid);
                 startTradesListener(user.uid);
                 await grantWelcomeBonus(user);
             } else {
-                document.getElementById('auth-screen').style.display = 'block';
+                document.getElementById('auth-screen').style.display = 'none';
                 document.getElementById('trading-screen').style.display = 'none';
+                document.getElementById('auth-screen').style.display = 'block';
                 if (balanceUnsubscribe) balanceUnsubscribe();
                 if (tradesUnsubscribe) tradesUnsubscribe();
             }
@@ -257,14 +258,12 @@
             });
         }
 
-        // ✅ إضافة دالة لجلب الصدارة
         window.openLeaderboard = async () => {
             document.getElementById('leaderboard-popup').style.display = 'block';
             const tbody = document.getElementById('leaderboard-body');
             tbody.innerHTML = '<tr><td colspan="5">جاري التحميل...</td></tr>';
 
             try {
-                // جلب المستخدمين وترتيبهم حسب صافي الربح (totalProfit) تنازلياً
                 const usersRef = collection(db, "users");
                 const q = query(usersRef, orderBy("totalProfit", "desc"), limit(10));
                 const querySnapshot = await getDocs(q);
@@ -276,7 +275,6 @@
                     const data = docSnap.data();
                     const uid = docSnap.id;
                     
-                    // تخطي المستخدمين الذين لم يتداولوا بعد (اختياري)
                     if (!data.totalTrades || data.totalTrades === 0) return;
 
                     const totalProfit = data.totalProfit || 0;
@@ -290,7 +288,7 @@
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
                         <td class="${rankClass}">${medal}</td>
-                        <td style="font-size:12px; color:#848e9c;">${uid.substring(0, 8)}...</td>
+                        <td style="font-size:12px; color:#848e9c;">${data.email || uid.substring(0, 8) + '...'}</td>
                         <td style="color:${profitColor}; font-weight:bold; direction:ltr;">$${totalProfit.toFixed(2)}</td>
                         <td>${totalTrades}</td>
                         <td style="color:${winRate >= 50 ? '#0ecb81' : '#f6465d'};">${winRate}%</td>
@@ -305,7 +303,7 @@
 
             } catch (error) {
                 console.error("Error fetching leaderboard:", error);
-                tbody.innerHTML = '<tr><td colspan="5" style="color:red;">حدث خطأ في جلب البيانات. تأكد من وجود Index في Firestore.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" style="color:red;">حدث خطأ في جلب البيانات.</td></tr>';
             }
         };
 
@@ -375,13 +373,27 @@
             popup.style.display = 'block';
         }
 
-        const API_BASE_URL = "https://qubix-engine-new.05318352256cc.workers.dev";
+        // ✅ إعداد القائمة من الأزواج
+        function initMarketPairs() {
+            const select = document.getElementById('symbol-select');
+            select.innerHTML = '';
+            AVAILABLE_PAIRS.forEach(symbol => {
+                const opt = document.createElement('option');
+                opt.value = symbol; opt.textContent = symbol;
+                select.appendChild(opt);
+            });
+            currentSymbol = AVAILABLE_PAIRS[0];
+            select.value = currentSymbol;
+            document.getElementById('current-symbol').textContent = currentSymbol;
+        }
+
         const canvas = document.getElementById('chart');
         const ctx = canvas.getContext('2d');
         const chartArea = document.querySelector('.chart-area');
         
-        let currentSymbol = null, candles = [], latestPrice = 0, previousPrice = 0, ws = null;
+        let currentSymbol = null, candles = [], latestPrice = 0, previousPrice = 0;
         const maxCandles = 50;
+        let fetchInterval = null;
 
         function resizeCanvas() {
             canvas.width = chartArea.clientWidth;
@@ -449,60 +461,74 @@
             ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
         }
 
+        // ✅ دالة جلب السعر من Biquote
+        async function fetchBiquotePrice(symbol) {
+            try {
+                const formattedSymbol = symbol.replace('/', '');
+                const response = await fetch(`https://biquote.io/api/${formattedSymbol}`);
+                if (!response.ok) return null;
+                const data = await response.json();
+                // في الفوركس نستخدم السعر الأوسط mid
+                if (data && data.mid) {
+                    return data.mid;
+                }
+                // إذا كان السعر غير متوفر (مثل عطلة السوق) نستخدم السعر الأخير المتوفر
+                if (data && data.last && data.last > 0) {
+                    return data.last;
+                }
+                return null;
+            } catch (error) {
+                console.error("Biquote Fetch Error:", error);
+                return null;
+            }
+        }
+
         function connectWebSocket() {
-            if (ws) ws.close();
-            const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
-            const wsHost = API_BASE_URL.replace('https://', '').replace('http://', '');
-            ws = new WebSocket(`${wsProtocol}${wsHost}/api/market/live`);
-
-            ws.onmessage = (event) => {
-                const data = JSON.parse(event.data);
-                if (document.getElementById('symbol-select').options.length <= 1 && data.pairs) {
-                    const select = document.getElementById('symbol-select');
-                    select.innerHTML = '';
-                    data.pairs.forEach(p => {
-                        const opt = document.createElement('option');
-                        opt.value = p.symbol; opt.textContent = p.symbol;
-                        select.appendChild(opt);
-                    });
-                    currentSymbol = data.pairs[0].symbol;
-                    select.value = currentSymbol;
-                }
-
+            // بما أننا نستخدم مصادر حقيقية، سنستبدل WebSocket بـ Polling (تحديث كل 1.5 ثانية)
+            if (fetchInterval) clearInterval(fetchInterval);
+            
+            fetchInterval = setInterval(async () => {
                 if (!currentSymbol) return;
-                const pairData = data.pairs.find(p => p.symbol === currentSymbol);
-                if (!pairData) return;
-
-                previousPrice = latestPrice;
-                latestPrice = pairData.lastPrice;
-
-                document.getElementById('current-symbol').textContent = currentSymbol;
-                const priceEl = document.getElementById('current-price');
-                priceEl.textContent = latestPrice.toFixed(4);
-                if (latestPrice > previousPrice) priceEl.className = 'price-up';
-                else if (latestPrice < previousPrice) priceEl.className = 'price-down';
-
-                const bucketTime = Math.floor(pairData.timestamp / 5000) * 5000;
-                const currentCandle = candles[candles.length - 1];
                 
-                if (!currentCandle || bucketTime > currentCandle.timestamp) {
-                    candles.push({ open: latestPrice, high: latestPrice, low: latestPrice, close: latestPrice, timestamp: bucketTime });
-                    if (candles.length > maxCandles) candles.shift();
-                } else {
-                    currentCandle.close = latestPrice;
-                    currentCandle.high = Math.max(currentCandle.high, latestPrice);
-                    currentCandle.low = Math.min(currentCandle.low, latestPrice);
+                const price = await fetchBiquotePrice(currentSymbol);
+                if (price) {
+                    previousPrice = latestPrice;
+                    latestPrice = price;
+
+                    document.getElementById('current-symbol').textContent = currentSymbol;
+                    const priceEl = document.getElementById('current-price');
+                    
+                    // تنسيق السعر بناءً على حجمه
+                    priceEl.textContent = latestPrice < 10 ? latestPrice.toFixed(4) : latestPrice.toFixed(2);
+                    
+                    if (latestPrice > previousPrice) priceEl.className = 'price-up';
+                    else if (latestPrice < previousPrice) priceEl.className = 'price-down';
+
+                    const bucketTime = Math.floor(Date.now() / 5000) * 5000;
+                    const currentCandle = candles[candles.length - 1];
+                    
+                    if (!currentCandle || bucketTime > currentCandle.timestamp) {
+                        candles.push({ open: latestPrice, high: latestPrice, low: latestPrice, close: latestPrice, timestamp: bucketTime });
+                        if (candles.length > maxCandles) candles.shift();
+                    } else {
+                        currentCandle.close = latestPrice;
+                        currentCandle.high = Math.max(currentCandle.high, latestPrice);
+                        currentCandle.low = Math.min(currentCandle.low, latestPrice);
+                    }
+                    drawChart();
                 }
-                drawChart();
-            };
+            }, 1500); // تحديث كل 1.5 ثانية
         }
 
         document.getElementById('symbol-select').addEventListener('change', (e) => {
             currentSymbol = e.target.value;
             candles = []; 
             drawChart();
+            // إعادة تشغيل الاتصال
+            connectWebSocket();
         });
 
+        // ✅ تعديل دالة فتح الصفقة لإرسال بيانات دقيقة للسيرفر
         async function executeTrade(direction) {
             const user = window.firebaseAuth.currentUser;
             if (!user) return alert("يجب تسجيل الدخول أولاً");
@@ -512,6 +538,7 @@
             const duration = parseInt(document.getElementById('trade-duration').value);
             if (!currentSymbol) return alert("اختر الزوج أولاً");
             if (amount <= 0) return alert("أدخل مبلغاً صحيحاً");
+            if (latestPrice <= 0) return alert("انتظر تحميل السعر أولاً");
 
             const userRef = doc(db, "users", user.uid);
             const userSnap = await getDoc(userRef);
@@ -544,7 +571,8 @@
                     expiresAt: expiresAt
                 });
 
-                const response = await fetch(`${API_BASE_URL}/api/trade/open`, {
+                // نرسل الطلب للـ Worker ليتابع النتيجة
+                const response = await fetch(`https://qubix-engine-new.05318352256cc.workers.dev/api/trade/open`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                     body: JSON.stringify({ 
@@ -559,7 +587,7 @@
                 
                 if (!response.ok) {
                     const errorText = await response.text();
-                    throw new Error(`فشل السيرفر (كود ${response.status}): ${errorText}`);
+                    throw new Error(`فشل السيرفر: ${errorText}`);
                 }
 
                 const data = await response.json();
