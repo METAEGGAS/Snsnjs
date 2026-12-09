@@ -35,10 +35,22 @@
         .history-table { width:100%; text-align:right; font-size:13px; border-collapse: collapse; }
         .history-table th { color:#848e9c; border-bottom:1px solid #2b3139; padding: 5px; }
         .history-table td { padding: 5px; border-bottom: 1px solid #2b3139; }
-        #result-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1e2329; padding: 30px 50px; border-radius: 10px; text-align: center; box-shadow: 0 0 30px rgba(0,0,0,0.9); display: none; z-index: 1000; border: 2px solid #474d57; }
+        
+        /* Popups */
+        .popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1e2329; padding: 30px 50px; border-radius: 10px; text-align: center; box-shadow: 0 0 30px rgba(0,0,0,0.9); display: none; z-index: 1000; border: 2px solid #474d57; width: 80%; max-width: 600px; }
         #result-popup h2 { margin: 0 0 10px 0; font-size: 32px; }
         #result-popup p { margin: 0 0 20px 0; font-size: 22px; font-weight: bold; }
-        #result-popup button { padding: 10px 30px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; background: #2962FF; color: white; }
+        .popup-btn { padding: 10px 30px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; background: #2962FF; color: white; }
+        
+        /* Leaderboard specific */
+        #leaderboard-popup { width: 90%; max-width: 700px; text-align: right; padding: 20px; }
+        #leaderboard-popup h2 { color: #fcd535; margin-top: 0; text-align: center; }
+        .leaderboard-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .leaderboard-table th, .leaderboard-table td { padding: 10px; text-align: center; border-bottom: 1px solid #2b3139; }
+        .leaderboard-table th { background: #2b3139; color: #848e9c; }
+        .rank-1 { color: #fcd535; font-weight: bold; font-size: 18px; }
+        .rank-2 { color: #b0b0b0; font-weight: bold; font-size: 16px; }
+        .rank-3 { color: #cd7f32; font-weight: bold; font-size: 16px; }
     </style>
 </head>
 <body>
@@ -55,6 +67,7 @@
         <div class="top-bar">
             <div><h1>QUBIX</h1></div>
             <div class="user-info">
+                <button onclick="openLeaderboard()" style="background: #2962FF; color: white; border: none; padding: 8px 15px; border-radius: 5px; font-weight: bold; cursor: pointer;">🏆 صدارة المتداولين</button>
                 <a href="copy.html" style="background: #fcd535; color: #1e2329; text-decoration: none; padding: 8px 15px; border-radius: 5px; font-weight: bold;">👥 نسخ المتداولين</a>
                 <div class="balance-box">الرصيد: <span id="user-balance">0.00</span> $</div>
                 <button class="logout-btn" onclick="logout()">خروج</button>
@@ -103,16 +116,40 @@
         </div>
     </div>
 
-    <div id="result-popup">
+    <!-- Popup النتيجة -->
+    <div id="result-popup" class="popup">
         <h2 id="popup-title"></h2>
         <p id="popup-pnl"></p>
-        <button onclick="document.getElementById('result-popup').style.display='none'">إغلاق</button>
+        <button class="popup-btn" onclick="document.getElementById('result-popup').style.display='none'">إغلاق</button>
+    </div>
+
+    <!-- Popup صدارة المتداولين -->
+    <div id="leaderboard-popup" class="popup">
+        <h2>🏆 صدارة المتداولين</h2>
+        <p style="text-align:center; color:#848e9c; font-size:14px;">أعلى 10 متداولين حسب صافي الربح</p>
+        <table class="leaderboard-table">
+            <thead>
+                <tr>
+                    <th>الترتيب</th>
+                    <th>المعرف (UID)</th>
+                    <th>صافي الربح</th>
+                    <th>إجمالي الصفقات</th>
+                    <th>نسبة الربح</th>
+                </tr>
+            </thead>
+            <tbody id="leaderboard-body">
+                <tr><td colspan="5">جاري التحميل...</td></tr>
+            </tbody>
+        </table>
+        <div style="text-align:center; margin-top: 20px;">
+            <button class="popup-btn" onclick="document.getElementById('leaderboard-popup').style.display='none'">إغلاق</button>
+        </div>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, collection, query, where, limit, setDoc, getDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+        import { getFirestore, doc, onSnapshot, collection, query, where, limit, setDoc, getDoc, updateDoc, deleteDoc, getDocs, orderBy } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAe_j-H9aBUbqG2tdEeyotuMv-Q65NdiTc",
@@ -169,7 +206,11 @@
                             balance: currentBalance + INITIAL_BALANCE,
                             email: user.email || data.email || "",
                             [WELCOME_FLAG]: true,
-                            createdAt: data.createdAt || Date.now()
+                            createdAt: data.createdAt || Date.now(),
+                            totalProfit: data.totalProfit || 0,
+                            totalTrades: data.totalTrades || 0,
+                            winningTrades: data.winningTrades || 0,
+                            winRate: data.winRate || 0
                         }, { merge: true });
                     }
                 } else {
@@ -177,7 +218,11 @@
                         balance: INITIAL_BALANCE,
                         email: user.email || "",
                         [WELCOME_FLAG]: true,
-                        createdAt: Date.now()
+                        createdAt: Date.now(),
+                        totalProfit: 0,
+                        totalTrades: 0,
+                        winningTrades: 0,
+                        winRate: 0
                     }, { merge: true });
                 }
             } catch (e) {
@@ -212,10 +257,60 @@
             });
         }
 
-        // استماع مباشر لجدول الصفقات ليتم عرضها فوراً
+        // ✅ إضافة دالة لجلب الصدارة
+        window.openLeaderboard = async () => {
+            document.getElementById('leaderboard-popup').style.display = 'block';
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '<tr><td colspan="5">جاري التحميل...</td></tr>';
+
+            try {
+                // جلب المستخدمين وترتيبهم حسب صافي الربح (totalProfit) تنازلياً
+                const usersRef = collection(db, "users");
+                const q = query(usersRef, orderBy("totalProfit", "desc"), limit(10));
+                const querySnapshot = await getDocs(q);
+
+                tbody.innerHTML = '';
+                let rank = 1;
+
+                querySnapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    const uid = docSnap.id;
+                    
+                    // تخطي المستخدمين الذين لم يتداولوا بعد (اختياري)
+                    if (!data.totalTrades || data.totalTrades === 0) return;
+
+                    const totalProfit = data.totalProfit || 0;
+                    const totalTrades = data.totalTrades || 0;
+                    const winRate = data.winRate ? data.winRate.toFixed(1) : "0.0";
+                    
+                    let profitColor = totalProfit >= 0 ? '#0ecb81' : '#f6465d';
+                    let rankClass = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : ''));
+                    let medal = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : rank));
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="${rankClass}">${medal}</td>
+                        <td style="font-size:12px; color:#848e9c;">${uid.substring(0, 8)}...</td>
+                        <td style="color:${profitColor}; font-weight:bold; direction:ltr;">$${totalProfit.toFixed(2)}</td>
+                        <td>${totalTrades}</td>
+                        <td style="color:${winRate >= 50 ? '#0ecb81' : '#f6465d'};">${winRate}%</td>
+                    `;
+                    tbody.appendChild(tr);
+                    rank++;
+                });
+
+                if (tbody.innerHTML === '') {
+                     tbody.innerHTML = '<tr><td colspan="5">لا توجد بيانات كافية حالياً.</td></tr>';
+                }
+
+            } catch (error) {
+                console.error("Error fetching leaderboard:", error);
+                tbody.innerHTML = '<tr><td colspan="5" style="color:red;">حدث خطأ في جلب البيانات. تأكد من وجود Index في Firestore.</td></tr>';
+            }
+        };
+
         function startTradesListener(uid) {
             if (tradesUnsubscribe) tradesUnsubscribe();
-            
             const q = query(collection(db, "trades"), where("userId", "==", uid), limit(50));
             
             tradesUnsubscribe = onSnapshot(q, (snapshot) => {
@@ -253,7 +348,6 @@
                     `;
                     tbody.appendChild(tr);
 
-                    // عرض النتيجة (Popup) فور انتهاء الصفقة
                     if (trade.status !== 'open' && !window.processedTrades.has(tradeId)) {
                         window.processedTrades.add(tradeId);
                         showResultPopup(trade);
