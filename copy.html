@@ -28,7 +28,7 @@
 <body>
 
     <div class="header">
-        <h1>👥 قائمة متداولي محاكاة OTC</h1>
+        <h1>👥 قائمة المتداولين</h1>
         <a href="index.html" class="back-btn">العودة للتداول</a>
     </div>
 
@@ -36,8 +36,8 @@
         <thead>
             <tr>
                 <th>#</th>
-                <th>المتداول</th>
-                <th>صافي نتيجة OTC (24 ساعة)</th>
+                <th>المعرف (UID)</th>
+                <th>الرصيد الحالي</th>
                 <th>الإجراء</th>
             </tr>
         </thead>
@@ -87,7 +87,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+        import { getFirestore, collection, getDocs, doc, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAe_j-H9aBUbqG2tdEeyotuMv-Q65NdiTc",
@@ -106,53 +106,59 @@
         let currentUser = null;
         let selectedLeaderId = null;
 
-        let stopRanking, stopFollowers = [], timer;
-        const tbody = document.getElementById('users-table-body');
-        const message = text => {
-            tbody.replaceChildren();
-            const cell = tbody.insertRow().insertCell();
-            cell.colSpan = 4; cell.style.textAlign = 'center'; cell.textContent = text;
-        };
-        const clearRows = () => { for (const stop of stopFollowers) stop(); stopFollowers = []; };
-        onAuthStateChanged(auth, user => {
-            stopRanking?.(); clearRows(); clearTimeout(timer);
-            currentUser = user;
-            if (!user) { window.location.href = 'index.html'; return; }
-            stopRanking = onSnapshot(doc(db, 'qxOtcLeaderboard', 'current'), {includeMetadataChanges:true}, snap => {
-                if (auth.currentUser?.uid !== user.uid || snap.metadata.hasPendingWrites) return;
-                clearRows(); clearTimeout(timer);
-                if (snap.metadata.fromCache) { message('بانتظار تأكيد الصدارة من الخادم…'); return; }
-                const feed = snap.data(), remaining = feed?.asOf?.toMillis?.() + 180000 - Date.now();
-                if (feed?.schema !== 1 || !Array.isArray(feed.rows) || !(remaining > 0)) {
-                    message('الصدارة غير متاحة الآن.'); return;
-                }
-                timer = setTimeout(() => { clearRows(); message('بانتظار تحديث صدارة OTC…'); }, Math.min(remaining,180000));
-                const rows = feed.rows.filter(x => typeof x?.id === 'string' && x.id !== user.uid && typeof x.name === 'string' && Number.isFinite(x.profit));
-                if (!rows.length) { message('لا يوجد متداولون آخرون مؤهلون للنسخ خلال آخر 24 ساعة.'); return; }
-                tbody.replaceChildren();
-                for (const [i, row] of rows.entries()) {
-                    const tr = tbody.insertRow();
-                    tr.insertCell().textContent = String(i + 1);
-                    tr.insertCell().textContent = row.name;
-                    tr.insertCell().textContent = '$' + row.profit.toFixed(2);
-                    const button = document.createElement('button');
-                    tr.insertCell().append(button); button.disabled = true; button.textContent = 'جارٍ التحقق…';
-                    const ref = doc(db, 'followers', `${user.uid}_${row.id}`);
-                    stopFollowers.push(onSnapshot(ref, {includeMetadataChanges:true}, follow => {
-                        if (auth.currentUser?.uid !== user.uid || follow.metadata.hasPendingWrites) return;
-                        if (follow.metadata.fromCache) { button.disabled = true; return; }
-                        const data = follow.data();
-                        if (data && (data.followerId !== user.uid || data.leaderId !== row.id)) {
-                            button.disabled = true; button.textContent = 'تعذّرت مطابقة إعدادات النسخ'; return;
-                        }
-                        button.disabled = false;
-                        button.className = data ? 'btn-stop' : 'btn-copy';
-                        button.textContent = data ? 'إيقاف النسخ' : 'نسخ';
-                        button.onclick = () => data ? window.stopCopy(row.id) : window.openCopyModal(row.id);
-                    }, () => { button.disabled = true; button.textContent = 'تعذّر تحميل إعدادات النسخ'; }));
-                }
-            }, e => { clearRows(); clearTimeout(timer); message(e.code === 'permission-denied' ? 'لا توجد صلاحية لقراءة الصدارة العامة.' : 'تعذّر تحميل الصدارة العامة.'); });
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                await loadUsers();
+            } else {
+                alert("يجب تسجيل الدخول أولاً!");
+                window.location.href = "index.html";
+            }
         });
+
+        async function loadUsers() {
+            const tbody = document.getElementById('users-table-body');
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">جاري التحميل...</td></tr>';
+
+            try {
+                const usersSnapshot = await getDocs(collection(db, "users"));
+                tbody.innerHTML = '';
+                let index = 1;
+
+                for (const userDoc of usersSnapshot.docs) {
+                    const userId = userDoc.id;
+                    const userData = userDoc.data();
+
+                    if (userId === currentUser.uid) continue;
+
+                    const balance = userData.balance || 0;
+                    const followerDocRef = doc(db, "followers", `${currentUser.uid}_${userId}`);
+                    const followerDoc = await getDoc(followerDocRef);
+                    const isFollowing = followerDoc.exists();
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${index++}</td>
+                        <td style="font-size:12px; color:#848e9c;">${userId.substring(0, 10)}...</td>
+                        <td style="color:#0ecb81; font-weight:bold;">$${balance.toFixed(2)}</td>
+                        <td>
+                            ${isFollowing
+                                ? `<button class="btn-stop" onclick="stopCopy('${userId}')">إيقاف النسخ</button>`
+                                : `<button class="btn-copy" onclick="openCopyModal('${userId}')">نسخ</button>`}
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+
+                if (tbody.innerHTML === '') {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">لا يوجد متداولون آخرون.</td></tr>';
+                }
+
+            } catch (error) {
+                console.error(error);
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:red;">حدث خطأ في جلب البيانات</td></tr>';
+            }
+        }
 
         window.openCopyModal = (leaderId) => {
             selectedLeaderId = leaderId;
@@ -172,7 +178,7 @@
         };
 
         window.confirmCopy = async () => {
-            if (!selectedLeaderId || !currentUser || auth.currentUser?.uid !== currentUser.uid || selectedLeaderId === currentUser.uid) return;
+            if (!selectedLeaderId) return;
 
             const copyType = document.querySelector('input[name="copyType"]:checked').value;
             const percentage = parseFloat(document.getElementById('copy-percentage').value);
@@ -181,15 +187,14 @@
             const maxCopyAmount = parseFloat(document.getElementById('max-copy-amount').value);
             const stopBalance = parseFloat(document.getElementById('stop-balance').value);
 
-            if (copyType === 'percentage' && (!Number.isInteger(percentage) || percentage < 1 || percentage > 100)) {
+            if (copyType === 'percentage' && (percentage <= 0 || percentage > 100)) {
                 return alert("أدخل نسبة صحيحة بين 1 و 100");
             }
-            const money = x => Number.isSafeInteger(Math.round(x * 100)) && x === Math.round(x * 100) / 100 && x >= 0;
-            if (copyType === 'fixed' && (!money(fixedAmount) || fixedAmount <= 0)) {
+            if (copyType === 'fixed' && (fixedAmount <= 0)) {
                 return alert("أدخل مبلغاً ثابتاً صحيحاً أكبر من صفر");
             }
-            if (!money(stopBalance)) return alert("أدخل رصيد إيقاف صحيح");
-            if (!money(minCopyAmount) || !money(maxCopyAmount)) return alert("أدخل حدوداً صحيحة");
+            if (stopBalance < 0) return alert("أدخل رصيد إيقاف صحيح");
+            if (minCopyAmount < 0 || maxCopyAmount < 0) return alert("أدخل حدوداً صحيحة");
             if (maxCopyAmount > 0 && minCopyAmount > maxCopyAmount) return alert("الحد الأدنى يجب أن يكون أقل من أو يساوي الحد الأقصى");
 
             try {
@@ -209,6 +214,7 @@
                 await setDoc(doc(db, "followers", followerId), followData);
                 alert("✅ تم تفعيل النسخ بنجاح!");
                 closeModal();
+                loadUsers();
 
             } catch (error) {
                 console.error(error);
@@ -217,13 +223,13 @@
         };
 
         window.stopCopy = async (leaderId) => {
-            if (!currentUser || currentUser.uid !== auth.currentUser?.uid || leaderId === currentUser.uid) return;
             if (!confirm("هل أنت متأكد من إيقاف النسخ؟")) return;
 
             try {
                 const followerId = `${currentUser.uid}_${leaderId}`;
                 await deleteDoc(doc(db, "followers", followerId));
                 alert("تم إيقاف النسخ.");
+                loadUsers();
             } catch (error) {
                 console.error(error);
                 alert("حدث خطأ أثناء إيقاف النسخ: " + error.message);
