@@ -212,40 +212,52 @@
             });
         }
 
+        // ✅ تعديل جوهري: جلب الصفقات من مجموعة "trades" التي يكتب فيها الخادم مباشرة
         function startTradesListener(uid) {
             if (tradesUnsubscribe) tradesUnsubscribe();
-            const q = query(collection(db, "trades"), where("userId", "==", uid), limit(20));
+            
+            // الخادم يكتب في مجموعة trades مباشرة، ونحن نقرأ منها
+            const q = query(collection(db, "trades"), where("userId", "==", uid), limit(50));
             
             tradesUnsubscribe = onSnapshot(q, (snapshot) => {
                 const tbody = document.getElementById('history-table-body');
                 tbody.innerHTML = '';
                 
-                const trades = [];
+                let trades = [];
                 snapshot.forEach((docSnap) => {
                     trades.push({ id: docSnap.id, ...docSnap.data() });
                 });
                 
+                // ترتيب الصفقات من الأحدث للأقدم
                 trades.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                 const recentTrades = trades.slice(0, 10);
                 
                 recentTrades.forEach((trade) => {
                     const tradeId = trade.id;
-                    const date = new Date(trade.createdAt).toLocaleTimeString('ar-EG');
+                    
+                    // التعامل مع تنسيق التاريخ بأمان
+                    let dateStr = "-";
+                    if (trade.createdAt) {
+                        dateStr = new Date(trade.createdAt).toLocaleTimeString('ar-EG');
+                    }
+                    
+                    // قراءة البيانات كما يحفظها الخادم
                     let resultText = trade.status === 'open' ? 'جارية' : (trade.status === 'won' ? 'ربح' : 'خسارة');
                     let resultColor = trade.status === 'won' ? '#0ecb81' : (trade.status === 'lost' ? '#f6465d' : '#848e9c');
-                    let pnlText = trade.status === 'open' ? '-' : (trade.pnl > 0 ? '+' + trade.pnl.toFixed(2) + '$' : trade.pnl.toFixed(2) + '$');
+                    let pnlText = trade.status === 'open' ? '-' : (trade.pnl > 0 ? '+' + (trade.pnl || 0).toFixed(2) + '$' : (trade.pnl || 0).toFixed(2) + '$');
                     
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
-                        <td>${date}</td>
-                        <td>${trade.symbol}</td>
+                        <td>${dateStr}</td>
+                        <td>${trade.symbol || '-'}</td>
                         <td>${trade.direction === 'call' ? 'صعود' : 'هبوط'}</td>
-                        <td>$${trade.amount}</td>
+                        <td>$${trade.amount || 0}</td>
                         <td style="color:${resultColor}; font-weight:bold;">${resultText}</td>
                         <td style="color:${resultColor};">${pnlText}</td>
                     `;
                     tbody.appendChild(tr);
 
+                    // إظهار النتيجة (Popup) إذا انتهت الصفقة ولم يتم عرضها مسبقاً
                     if (trade.status !== 'open' && !window.processedTrades.has(tradeId)) {
                         window.processedTrades.add(tradeId);
                         showResultPopup(trade);
@@ -262,18 +274,18 @@
             if (trade.status === 'won') {
                 title.textContent = "🎉 ربحت!";
                 title.style.color = "#0ecb81";
-                pnl.textContent = `+ $${trade.pnl.toFixed(2)}`;
+                pnl.textContent = `+ $${(trade.pnl || 0).toFixed(2)}`;
                 pnl.style.color = "#0ecb81";
             } else {
                 title.textContent = "❌ خسرت";
                 title.style.color = "#f6465d";
-                pnl.textContent = `- $${Math.abs(trade.pnl).toFixed(2)}`;
+                pnl.textContent = `- $${Math.abs(trade.pnl || 0).toFixed(2)}`;
                 pnl.style.color = "#f6465d";
             }
             popup.style.display = 'block';
         }
 
-        // ✅ تأكد من أن هذا هو الرابط الصحيح الخاص بك
+        // ✅ تأكد من مطابقة الرابط أدناه لرابط الـ Worker الخاص بك
         const API_BASE_URL = "https://qubix-engine-new.05318352256cc.workers.dev";
         const canvas = document.getElementById('chart');
         const ctx = canvas.getContext('2d');
@@ -424,10 +436,8 @@
             btn.textContent = "..."; btn.disabled = true;
 
             try {
-                // 1. خصم الرصيد
                 await updateDoc(userRef, { balance: currentBalance - amount });
 
-                // 2. إنشاء الصفقة
                 const now = Date.now();
                 const tradeId = `${user.uid}_${now}`;
                 const expiresAt = now + (duration * 1000);
@@ -444,7 +454,6 @@
                     expiresAt: expiresAt
                 });
 
-                // 3. إرسال الطلب للسيرفر
                 const response = await fetch(`${API_BASE_URL}/api/trade/open`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -458,7 +467,6 @@
                     })
                 });
                 
-                // 4. فحص استجابة السيرفر
                 if (!response.ok) {
                     const errorText = await response.text();
                     throw new Error(`فشل السيرفر (كود ${response.status}): ${errorText}`);
@@ -473,7 +481,6 @@
                 console.error("تفاصيل الخطأ:", e);
                 alert("خطأ: " + e.message); 
                 
-                // إعادة الرصيد وحذف الصفقة في حال الفشل
                 await updateDoc(userRef, { balance: currentBalance });
                 await deleteDoc(doc(db, "trades", tradeId));
             }
