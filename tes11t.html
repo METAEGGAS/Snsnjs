@@ -112,7 +112,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, where, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, where, setDoc, getDoc, updateDoc, addDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAe_j-H9aBUbqG2tdEeyotuMv-Q65NdiTc",
@@ -273,7 +273,6 @@
             popup.style.display = 'block';
         }
 
-        // ✅ رابط الـ API الجديد الصحيح (يحتوي على cc)
         const API_BASE_URL = "https://qubix-engine-new.05318352256cc.workers.dev";
         const canvas = document.getElementById('chart');
         const ctx = canvas.getContext('2d');
@@ -412,23 +411,69 @@
             if (!currentSymbol) return alert("اختر الزوج أولاً");
             if (amount <= 0) return alert("أدخل مبلغاً صحيحاً");
 
+            // 1. قراءة الرصيد الحالي من فايرباس
+            const userRef = doc(db, "users", user.uid);
+            const userSnap = await getDoc(userRef);
+            if (!userSnap.exists()) return alert("لا يوجد حساب");
+            
+            const currentBalance = userSnap.data().balance || 0;
+            if (currentBalance < amount) return alert("رصيدك غير كافي");
+
             const btn = direction === 'call' ? document.querySelector('.btn-call') : document.querySelector('.btn-put');
             const originalText = btn.textContent;
             btn.textContent = "..."; btn.disabled = true;
 
             try {
+                // 2. خصم الرصيد من فايرباس أولاً
+                await updateDoc(userRef, { balance: currentBalance - amount });
+
+                // 3. إنشاء الصفقة في فايرباس (بحالة open) قبل إرسالها للسيرفر
+                const now = Date.now();
+                const tradeId = `${user.uid}_${now}`;
+                const expiresAt = now + (duration * 1000);
+                
+                await setDoc(doc(db, "trades", tradeId), {
+                    userId: user.uid,
+                    symbol: currentSymbol,
+                    direction: direction,
+                    amount: amount,
+                    entryPrice: latestPrice,
+                    status: 'open',
+                    pnl: 0,
+                    createdAt: now,
+                    expiresAt: expiresAt
+                });
+
+                // 4. إرسال الطلب للسيرفر فقط لمتابعة الصفقة (السيرفر لن يخصم الرصيد)
                 const response = await fetch(`${API_BASE_URL}/api/trade/open`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                    body: JSON.stringify({ symbol: currentSymbol, direction, amount, entryPrice: latestPrice, durationSeconds: duration })
+                    body: JSON.stringify({ 
+                        symbol: currentSymbol, 
+                        direction, 
+                        amount, 
+                        entryPrice: latestPrice, 
+                        durationSeconds: duration,
+                        tradeId: tradeId // نرسل الآي دي للسيرفر ليتابعه
+                    })
                 });
                 const data = await response.json();
-                if (!data.success) alert("❌ فشل: " + data.error);
-            } catch (e) { alert("خطأ في الاتصال"); }
-            finally { btn.textContent = originalText; btn.disabled = false; }
+                if (!data.success) {
+                    // إذا فشل السيرفر لأي سبب، نعيد الرصيد ونمسح الصفقة
+                    await updateDoc(userRef, { balance: currentBalance });
+                    await deleteDoc(doc(db, "trades", tradeId));
+                    alert("❌ فشل الاتصال بالسيرفر: " + data.error);
+                }
+            } catch (e) { 
+                console.error(e);
+                alert("خطأ في الاتصال"); 
+            }
+            finally { 
+                btn.textContent = originalText; 
+                btn.disabled = false; 
+            }
         }
 
-        // ✅ إتاحة الدالة للأزرار
         window.executeTrade = executeTrade;
     </script>
 </body>
