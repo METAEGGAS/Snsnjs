@@ -273,6 +273,7 @@
             popup.style.display = 'block';
         }
 
+        // ✅ تأكد من أن هذا هو الرابط الصحيح الخاص بك
         const API_BASE_URL = "https://qubix-engine-new.05318352256cc.workers.dev";
         const canvas = document.getElementById('chart');
         const ctx = canvas.getContext('2d');
@@ -358,25 +359,12 @@
                 if (document.getElementById('symbol-select').options.length <= 1 && data.pairs) {
                     const select = document.getElementById('symbol-select');
                     select.innerHTML = '';
-                    
-                    // ✅ ترتيب BTC/USDT ليكون أول خيار
-                    const btcPair = data.pairs.find(p => p.symbol === "BTC/USDT");
-                    if (btcPair) {
-                        const opt = document.createElement('option');
-                        opt.value = btcPair.symbol; opt.textContent = btcPair.symbol;
-                        select.appendChild(opt);
-                        currentSymbol = btcPair.symbol;
-                    }
-
                     data.pairs.forEach(p => {
-                        if (p.symbol !== "BTC/USDT") {
-                            const opt = document.createElement('option');
-                            opt.value = p.symbol; opt.textContent = p.symbol;
-                            select.appendChild(opt);
-                        }
+                        const opt = document.createElement('option');
+                        opt.value = p.symbol; opt.textContent = p.symbol;
+                        select.appendChild(opt);
                     });
-                    
-                    if (!currentSymbol) currentSymbol = data.pairs[0].symbol;
+                    currentSymbol = data.pairs[0].symbol;
                     select.value = currentSymbol;
                 }
 
@@ -436,8 +424,10 @@
             btn.textContent = "..."; btn.disabled = true;
 
             try {
+                // 1. خصم الرصيد
                 await updateDoc(userRef, { balance: currentBalance - amount });
 
+                // 2. إنشاء الصفقة
                 const now = Date.now();
                 const tradeId = `${user.uid}_${now}`;
                 const expiresAt = now + (duration * 1000);
@@ -454,6 +444,7 @@
                     expiresAt: expiresAt
                 });
 
+                // 3. إرسال الطلب للسيرفر
                 const response = await fetch(`${API_BASE_URL}/api/trade/open`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -466,15 +457,25 @@
                         tradeId: tradeId
                     })
                 });
+                
+                // 4. فحص استجابة السيرفر
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`فشل السيرفر (كود ${response.status}): ${errorText}`);
+                }
+
                 const data = await response.json();
                 if (!data.success) {
-                    await updateDoc(userRef, { balance: currentBalance });
-                    await deleteDoc(doc(db, "trades", tradeId));
-                    alert("❌ فشل الاتصال بالسيرفر: " + data.error);
+                    throw new Error(data.error || "خطأ غير معروف من السيرفر");
                 }
+
             } catch (e) { 
-                console.error(e);
-                alert("خطأ في الاتصال"); 
+                console.error("تفاصيل الخطأ:", e);
+                alert("خطأ: " + e.message); 
+                
+                // إعادة الرصيد وحذف الصفقة في حال الفشل
+                await updateDoc(userRef, { balance: currentBalance });
+                await deleteDoc(doc(db, "trades", tradeId));
             }
             finally { 
                 btn.textContent = originalText; 
