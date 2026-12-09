@@ -112,7 +112,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, where, setDoc, getDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+        import { getFirestore, doc, onSnapshot, collection, query, where, limit, setDoc, getDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAe_j-H9aBUbqG2tdEeyotuMv-Q65NdiTc",
@@ -212,11 +212,10 @@
             });
         }
 
-        // ✅ تعديل جوهري: جلب الصفقات من مجموعة "trades" التي يكتب فيها الخادم مباشرة
+        // استماع مباشر لجدول الصفقات ليتم عرضها فوراً
         function startTradesListener(uid) {
             if (tradesUnsubscribe) tradesUnsubscribe();
             
-            // الخادم يكتب في مجموعة trades مباشرة، ونحن نقرأ منها
             const q = query(collection(db, "trades"), where("userId", "==", uid), limit(50));
             
             tradesUnsubscribe = onSnapshot(q, (snapshot) => {
@@ -228,20 +227,17 @@
                     trades.push({ id: docSnap.id, ...docSnap.data() });
                 });
                 
-                // ترتيب الصفقات من الأحدث للأقدم
                 trades.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                 const recentTrades = trades.slice(0, 10);
                 
                 recentTrades.forEach((trade) => {
                     const tradeId = trade.id;
                     
-                    // التعامل مع تنسيق التاريخ بأمان
                     let dateStr = "-";
                     if (trade.createdAt) {
                         dateStr = new Date(trade.createdAt).toLocaleTimeString('ar-EG');
                     }
                     
-                    // قراءة البيانات كما يحفظها الخادم
                     let resultText = trade.status === 'open' ? 'جارية' : (trade.status === 'won' ? 'ربح' : 'خسارة');
                     let resultColor = trade.status === 'won' ? '#0ecb81' : (trade.status === 'lost' ? '#f6465d' : '#848e9c');
                     let pnlText = trade.status === 'open' ? '-' : (trade.pnl > 0 ? '+' + (trade.pnl || 0).toFixed(2) + '$' : (trade.pnl || 0).toFixed(2) + '$');
@@ -257,7 +253,7 @@
                     `;
                     tbody.appendChild(tr);
 
-                    // إظهار النتيجة (Popup) إذا انتهت الصفقة ولم يتم عرضها مسبقاً
+                    // عرض النتيجة (Popup) فور انتهاء الصفقة
                     if (trade.status !== 'open' && !window.processedTrades.has(tradeId)) {
                         window.processedTrades.add(tradeId);
                         showResultPopup(trade);
@@ -285,7 +281,6 @@
             popup.style.display = 'block';
         }
 
-        // ✅ تأكد من مطابقة الرابط أدناه لرابط الـ Worker الخاص بك
         const API_BASE_URL = "https://qubix-engine-new.05318352256cc.workers.dev";
         const canvas = document.getElementById('chart');
         const ctx = canvas.getContext('2d');
@@ -435,11 +430,12 @@
             const originalText = btn.textContent;
             btn.textContent = "..."; btn.disabled = true;
 
+            const now = Date.now();
+            const tradeId = `${user.uid}_${now}`;
+
             try {
                 await updateDoc(userRef, { balance: currentBalance - amount });
 
-                const now = Date.now();
-                const tradeId = `${user.uid}_${now}`;
                 const expiresAt = now + (duration * 1000);
                 
                 await setDoc(doc(db, "trades", tradeId), {
