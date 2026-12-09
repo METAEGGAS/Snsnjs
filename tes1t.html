@@ -112,7 +112,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, where, setDoc, getDoc, updateDoc, addDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, where, setDoc, getDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAe_j-H9aBUbqG2tdEeyotuMv-Q65NdiTc",
@@ -358,12 +358,25 @@
                 if (document.getElementById('symbol-select').options.length <= 1 && data.pairs) {
                     const select = document.getElementById('symbol-select');
                     select.innerHTML = '';
-                    data.pairs.forEach(p => {
+                    
+                    // ✅ ترتيب BTC/USDT ليكون أول خيار
+                    const btcPair = data.pairs.find(p => p.symbol === "BTC/USDT");
+                    if (btcPair) {
                         const opt = document.createElement('option');
-                        opt.value = p.symbol; opt.textContent = p.symbol;
+                        opt.value = btcPair.symbol; opt.textContent = btcPair.symbol;
                         select.appendChild(opt);
+                        currentSymbol = btcPair.symbol;
+                    }
+
+                    data.pairs.forEach(p => {
+                        if (p.symbol !== "BTC/USDT") {
+                            const opt = document.createElement('option');
+                            opt.value = p.symbol; opt.textContent = p.symbol;
+                            select.appendChild(opt);
+                        }
                     });
-                    currentSymbol = data.pairs[0].symbol;
+                    
+                    if (!currentSymbol) currentSymbol = data.pairs[0].symbol;
                     select.value = currentSymbol;
                 }
 
@@ -411,7 +424,6 @@
             if (!currentSymbol) return alert("اختر الزوج أولاً");
             if (amount <= 0) return alert("أدخل مبلغاً صحيحاً");
 
-            // 1. قراءة الرصيد الحالي من فايرباس
             const userRef = doc(db, "users", user.uid);
             const userSnap = await getDoc(userRef);
             if (!userSnap.exists()) return alert("لا يوجد حساب");
@@ -424,10 +436,8 @@
             btn.textContent = "..."; btn.disabled = true;
 
             try {
-                // 2. خصم الرصيد من فايرباس أولاً
                 await updateDoc(userRef, { balance: currentBalance - amount });
 
-                // 3. إنشاء الصفقة في فايرباس (بحالة open) قبل إرسالها للسيرفر
                 const now = Date.now();
                 const tradeId = `${user.uid}_${now}`;
                 const expiresAt = now + (duration * 1000);
@@ -444,7 +454,6 @@
                     expiresAt: expiresAt
                 });
 
-                // 4. إرسال الطلب للسيرفر فقط لمتابعة الصفقة (السيرفر لن يخصم الرصيد)
                 const response = await fetch(`${API_BASE_URL}/api/trade/open`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -454,12 +463,11 @@
                         amount, 
                         entryPrice: latestPrice, 
                         durationSeconds: duration,
-                        tradeId: tradeId // نرسل الآي دي للسيرفر ليتابعه
+                        tradeId: tradeId
                     })
                 });
                 const data = await response.json();
                 if (!data.success) {
-                    // إذا فشل السيرفر لأي سبب، نعيد الرصيد ونمسح الصفقة
                     await updateDoc(userRef, { balance: currentBalance });
                     await deleteDoc(doc(db, "trades", tradeId));
                     alert("❌ فشل الاتصال بالسيرفر: " + data.error);
