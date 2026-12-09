@@ -110,9 +110,9 @@
     </div>
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, where, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, where, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAe_j-H9aBUbqG2tdEeyotuMv-Q65NdiTc",
@@ -273,8 +273,8 @@
             popup.style.display = 'block';
         }
 
-        // ✅ تم تعديل الرابط هنا ليطابق الحساب الجديد
-        const API_BASE_URL = "https://qubix-engine-new.05318352256c.workers.dev";
+        // ✅ رابط الـ API الجديد الصحيح (يحتوي على cc)
+        const API_BASE_URL = "https://qubix-engine-new.05318352256cc.workers.dev";
         const canvas = document.getElementById('chart');
         const ctx = canvas.getContext('2d');
         const chartArea = document.querySelector('.chart-area');
@@ -428,6 +428,7 @@
             finally { btn.textContent = originalText; btn.disabled = false; }
         }
 
+        // ✅ إتاحة الدالة للأزرار
         window.executeTrade = executeTrade;
     </script>
 </body>
