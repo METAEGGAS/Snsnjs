@@ -1,762 +1,460 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QUBIX Trading</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0b0e11; color: #eaecef; margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; }
-        #auth-screen { display: block; max-width: 400px; margin: 100px auto; background: #1e2329; padding: 30px; border-radius: 8px; text-align: center; }
-        #auth-screen h2 { color: #fcd535; margin-bottom: 20px; }
-        #auth-screen input { width: 90%; padding: 10px; margin: 10px 0; background: #2b3139; border: 1px solid #474d57; color: white; border-radius: 4px; }
-        #auth-screen button { width: 48%; padding: 10px; margin-top: 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
-        .btn-login { background: #2962FF; color: white; float: left; }
-        .btn-register { background: #0ecb81; color: white; float: right; }
-        #trading-screen { display: none; flex-direction: column; height: 100%; }
-        .top-bar { background: #1e2329; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2b3139; }
-        .top-bar h1 { margin: 0; font-size: 20px; color: #fcd535; }
-        .user-info { display: flex; align-items: center; gap: 15px; font-size: 14px; }
-        .balance-box { background: #2b3139; padding: 8px 15px; border-radius: 5px; font-weight: bold; color: #0ecb81; border: 1px solid #474d57; }
-        .logout-btn { background: #f6465d; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
-        .chart-area { flex: 1; position: relative; background: #1e2329; margin: 15px; border-radius: 8px; border: 1px solid #2b3139; overflow: hidden; min-height: 300px;}
-        canvas { display: block; width: 100%; height: 100%; }
-        .info-panel { position: absolute; top: 10px; left: 10px; background: rgba(30, 35, 41, 0.9); padding: 10px; border-radius: 5px; font-size: 14px; border: 1px solid #2b3139; }
-        .price-up { color: #0ecb81; } .price-down { color: #f6465d; }
-        .controls { background: #1e2329; padding: 20px; margin: 0 15px 15px 15px; border-radius: 8px; border: 1px solid #2b3139; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
-        .input-group { display: flex; flex-direction: column; gap: 5px; }
-        .input-group label { font-size: 12px; color: #848e9c; }
-        .input-group input, .input-group select { padding: 8px; background: #2b3139; border: 1px solid #474d57; color: white; border-radius: 4px; outline: none; }
-        .trade-buttons { display: flex; gap: 10px; flex: 1; justify-content: flex-end; }
-        .btn { padding: 12px 30px; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
-        .btn-call { background: #0ecb81; color: white; }
-        .btn-put { background: #f6465d; color: white; }
-        .history-panel { background:#1e2329; margin: 0 15px 15px 15px; padding:10px; border-radius:8px; border:1px solid #2b3139; max-height: 200px; overflow-y: auto;}
-        .history-panel h3 { margin-top:0; font-size:14px; color:#848e9c; }
-        .history-table { width:100%; text-align:right; font-size:13px; border-collapse: collapse; }
-        .history-table th { color:#848e9c; border-bottom:1px solid #2b3139; padding: 5px; }
-        .history-table td { padding: 5px; border-bottom: 1px solid #2b3139; }
-        
-        .popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1e2329; padding: 30px 50px; border-radius: 10px; text-align: center; box-shadow: 0 0 30px rgba(0,0,0,0.9); display: none; z-index: 1000; border: 2px solid #474d57; width: 80%; max-width: 600px; }
-        #result-popup h2 { margin: 0 0 10px 0; font-size: 32px; }
-        #result-popup p { margin: 0 0 20px 0; font-size: 22px; font-weight: bold; }
-        .popup-btn { padding: 10px 30px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; background: #2962FF; color: white; }
-        
-        #leaderboard-popup { width: 90%; max-width: 700px; text-align: right; padding: 20px; }
-        #leaderboard-popup h2 { color: #fcd535; margin-top: 0; text-align: center; }
-        .leaderboard-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-        .leaderboard-table th, .leaderboard-table td { padding: 10px; text-align: center; border-bottom: 1px solid #2b3139; }
-        .leaderboard-table th { background: #2b3139; color: #848e9c; }
-        .rank-1 { color: #fcd535; font-weight: bold; font-size: 18px; }
-        .rank-2 { color: #b0b0b0; font-weight: bold; font-size: 16px; }
-        .rank-3 { color: #cd7f32; font-weight: bold; font-size: 16px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUBIX Trading</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#0b0e11;color:#eaecef;margin:0;min-height:100vh;display:flex;flex-direction:column}
+#auth-screen{display:block;max-width:400px;margin:70px auto;background:#1e2329;padding:30px;border-radius:8px;text-align:center;width:calc(100% - 30px)}
+#auth-screen h2{color:#fcd535}
+#auth-screen input{width:90%;padding:10px;margin:10px 0;background:#2b3139;border:1px solid #474d57;color:white;border-radius:4px}
+#auth-screen button{width:48%;padding:10px;margin-top:15px;border:0;border-radius:4px;cursor:pointer;font-weight:bold}
+.btn-login{background:#2962FF;color:white;float:left}.btn-register{background:#0ecb81;color:white;float:right}
+#trading-screen{display:none;flex-direction:column;min-height:100vh}
+.top-bar{background:#1e2329;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #2b3139;flex-wrap:wrap}
+.top-bar h1{margin:0;font-size:20px;color:#fcd535}
+.user-info{display:flex;align-items:center;gap:10px;font-size:14px;flex-wrap:wrap}
+.balance-box{background:#2b3139;padding:8px 15px;border-radius:5px;font-weight:bold;color:#0ecb81;border:1px solid #474d57}
+.logout-btn{background:#f6465d;color:white;border:0;padding:7px 10px;border-radius:4px;cursor:pointer}
+.chart-area{flex:1;position:relative;background:#1e2329;margin:15px;border-radius:8px;border:1px solid #2b3139;overflow:hidden;min-height:340px;height:55vh}
+canvas{display:block;width:100%;height:100%}
+.info-panel{position:absolute;top:10px;left:10px;background:rgba(30,35,41,.92);padding:10px;border-radius:5px;font-size:13px;border:1px solid #2b3139;z-index:2}
+.price-up{color:#0ecb81}.price-down{color:#f6465d}
+.controls{background:#1e2329;padding:15px;margin:0 15px 15px;border-radius:8px;border:1px solid #2b3139;display:flex;gap:15px;align-items:end;flex-wrap:wrap}
+.input-group{display:flex;flex-direction:column;gap:5px}.input-group label{font-size:12px;color:#848e9c}
+.input-group input,.input-group select{padding:9px;background:#2b3139;border:1px solid #474d57;color:white;border-radius:4px;outline:none}
+.trade-buttons{display:flex;gap:10px;flex:1;justify-content:flex-end}
+.btn{padding:12px 24px;border:0;border-radius:5px;font-size:15px;font-weight:bold;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:not-allowed}.btn-call{background:#0ecb81;color:white}.btn-put{background:#f6465d;color:white}
+.history-panel{background:#1e2329;margin:0 15px 15px;padding:10px;border-radius:8px;border:1px solid #2b3139;max-height:200px;overflow:auto}
+.history-panel h3{margin-top:0;font-size:14px;color:#848e9c}
+.history-table{width:100%;text-align:right;font-size:13px;border-collapse:collapse;white-space:nowrap}
+.history-table th{color:#848e9c;border-bottom:1px solid #2b3139;padding:7px}.history-table td{padding:7px;border-bottom:1px solid #2b3139}
+.popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#1e2329;padding:25px;border-radius:10px;text-align:center;box-shadow:0 0 30px #000;display:none;z-index:1000;border:2px solid #474d57;width:90%;max-width:600px;max-height:85vh;overflow:auto}
+#result-popup h2{margin:0 0 10px;font-size:30px}#result-popup p{margin:0 0 20px;font-size:22px;font-weight:bold}
+.popup-btn{padding:10px 25px;border:0;border-radius:5px;cursor:pointer;font-size:15px;font-weight:bold;background:#2962FF;color:white}
+#leaderboard-popup{max-width:700px;text-align:right;padding:20px}#leaderboard-popup h2{color:#fcd535;margin-top:0;text-align:center}
+.leaderboard-table{width:100%;border-collapse:collapse;margin-top:15px;font-size:13px}.leaderboard-table th,.leaderboard-table td{padding:9px;text-align:center;border-bottom:1px solid #2b3139}.leaderboard-table th{background:#2b3139;color:#848e9c}
+.rank-1{color:#fcd535;font-weight:bold}.rank-2{color:#b0b0b0;font-weight:bold}.rank-3{color:#cd7f32;font-weight:bold}
+.chart-note{position:absolute;bottom:8px;right:10px;color:#848e9c;font-size:11px;pointer-events:none}
+@media(max-width:650px){.top-bar{padding:10px}.user-info{gap:6px}.user-info button,.user-info a{font-size:11px!important;padding:7px!important}.controls{align-items:stretch}.input-group{flex:1;min-width:110px}.trade-buttons{flex-basis:100%}.btn{flex:1;padding:12px 8px}.chart-area{margin:8px;min-height:300px;height:48vh}.history-panel{margin:0 8px 8px}}
+</style>
 </head>
 <body>
-
-    <div id="auth-screen">
-        <h2>QUBIX تسجيل الدخول</h2>
-        <input type="email" id="email" placeholder="البريد الإلكتروني">
-        <input type="password" id="password" placeholder="كلمة المرور">
-        <button class="btn-login" onclick="login()">دخول</button>
-        <button class="btn-register" onclick="register()">حساب جديد</button>
-    </div>
-
-    <div id="trading-screen">
-        <div class="top-bar">
-            <div><h1>QUBIX</h1></div>
-            <div class="user-info">
-                <button onclick="openLeaderboard()" style="background: #2962FF; color: white; border: none; padding: 8px 15px; border-radius: 5px; font-weight: bold; cursor: pointer;">🏆 صدارة المتداولين</button>
-                <a href="copy.html" style="background: #fcd535; color: #1e2329; text-decoration: none; padding: 8px 15px; border-radius: 5px; font-weight: bold;">👥 نسخ المتداولين</a>
-                <div class="balance-box">الرصيد: <span id="user-balance">0.00</span> $</div>
-                <button class="logout-btn" onclick="logout()">خروج</button>
-            </div>
-        </div>
-
-        <div class="chart-area">
-            <div class="info-panel">
-                <div>الزوج: <span id="current-symbol" style="font-weight:bold; color:white;">جاري التحميل...</span></div>
-                <div>السعر: <span id="current-price" class="price-up">-</span></div>
-            </div>
-            <canvas id="chart"></canvas>
-        </div>
-
-        <div class="controls">
-            <div class="input-group">
-                <label>الزوج</label>
-                <select id="symbol-select"><option value="">جاري التحميل...</option></select>
-            </div>
-            <div class="input-group">
-                <label>الفريم</label>
-                <select id="timeframe-select" onchange="changeTimeframe()">
-                    <option value="5">5 ثوانٍ</option>
-                    <option value="15">15 ثانية</option>
-                    <option value="30">30 ثانية</option>
-                    <option value="60" selected>دقيقة واحدة</option>
-                </select>
-            </div>
-            <div class="input-group">
-                <label>المبلغ ($)</label>
-                <input type="number" id="trade-amount" value="10" min="1">
-            </div>
-            <div class="input-group">
-                <label>المدة</label>
-                <select id="trade-duration">
-                    <option value="10">10 ثواني</option>
-                    <option value="30">30 ثانية</option>
-                    <option value="60">دقيقة</option>
-                </select>
-            </div>
-            <div class="trade-buttons">
-                <button class="btn btn-call" onclick="executeTrade('call')">صعود (Call)</button>
-                <button class="btn btn-put" onclick="executeTrade('put')">هبوط (Put)</button>
-            </div>
-        </div>
-
-        <div class="history-panel">
-            <h3>سجل الصفقات الأخيرة</h3>
-            <table class="history-table">
-                <thead>
-                    <tr><th>الوقت</th><th>الزوج</th><th>الاتجاه</th><th>المبلغ</th><th>النتيجة</th><th>الربح/الخسارة</th></tr>
-                </thead>
-                <tbody id="history-table-body"></tbody>
-            </table>
-        </div>
-    </div>
-
-    <div id="result-popup" class="popup">
-        <h2 id="popup-title"></h2>
-        <p id="popup-pnl"></p>
-        <button class="popup-btn" onclick="document.getElementById('result-popup').style.display='none'">إغلاق</button>
-    </div>
-
-    <div id="leaderboard-popup" class="popup">
-        <h2>🏆 صدارة المتداولين</h2>
-        <p style="text-align:center; color:#848e9c; font-size:14px;">أعلى 10 متداولين حسب صافي الربح</p>
-        <table class="leaderboard-table">
-            <thead>
-                <tr>
-                    <th>الترتيب</th>
-                    <th>المعرف (UID)</th>
-                    <th>صافي الربح</th>
-                    <th>إجمالي الصفقات</th>
-                    <th>نسبة الربح</th>
-                </tr>
-            </thead>
-            <tbody id="leaderboard-body">
-                <tr><td colspan="5">جاري التحميل...</td></tr>
-            </tbody>
-        </table>
-        <div style="text-align:center; margin-top: 20px;">
-            <button class="popup-btn" onclick="document.getElementById('leaderboard-popup').style.display='none'">إغلاق</button>
-        </div>
-    </div>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, collection, query, where, limit, setDoc, getDoc, updateDoc, deleteDoc, getDocs, orderBy } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyAe_j-H9aBUbqG2tdEeyotuMv-Q65NdiTc",
-            authDomain: "little-b1c6c.firebaseapp.com",
-            projectId: "little-b1c6c",
-            storageBucket: "little-b1c6c.firebasestorage.app",
-            messagingSenderId: "45594244959",
-            appId: "1:45594244959:web:f9817b9fea4a57f2a068ea",
-            measurementId: "G-1H6TM06PD8"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        
-        window.firebaseAuth = auth;
-        window.firebaseDb = db;
-
-        let balanceUnsubscribe = null; 
-        let tradesUnsubscribe = null;
-        window.processedTrades = new Set();
-
-        const INITIAL_BALANCE = 15000;
-        const WELCOME_FLAG = "welcomeBonusGranted";
-
-        const OTC_PAIRS = [
-            "EUR/USD (OTC)", "AUD/USD (OTC)", "TRY/USD (OTC)", "NZD/CAD (OTC)", 
-            "AUD/CHF (OTC)", "AUD/NZD (OTC)", "CHF/JPY (OTC)", "GBP/JPY (OTC)", 
-            "GBP/USD (OTC)", "JPY/USD (OTC)", "USD/CHF (OTC)", "GBP/NZD (OTC)", 
-            "BTC/USDT (OTC)", "ETH/USDT (OTC)", "BNB/USDT (OTC)", "SOL/USDT (OTC)", 
-            "XRP/USDT (OTC)", "ADA/USDT (OTC)", "DOGE/USDT (OTC)", "AVAX/USDT (OTC)", 
-            "DOT/USDT (OTC)", "LINK/USDT (OTC)", "MATIC/USDT (OTC)", "LTC/USDT (OTC)", 
-            "UNI/USDT (OTC)", "ATOM/USDT (OTC)"
-        ];
-
-        onAuthStateChanged(auth, async (user) => {
-            if (user) {
-                document.getElementById('auth-screen').style.display = 'none';
-                document.getElementById('trading-screen').style.display = 'flex';
-                
-                setTimeout(resizeCanvas, 100); 
-                await initMarketPairs();
-                connectWebSocket(); 
-                
-                startBalanceListener(user.uid);
-                startTradesListener(user.uid);
-                await grantWelcomeBonus(user);
-            } else {
-                document.getElementById('auth-screen').style.display = 'block';
-                document.getElementById('trading-screen').style.display = 'none';
-                if (balanceUnsubscribe) balanceUnsubscribe();
-                if (tradesUnsubscribe) tradesUnsubscribe();
-            }
-        });
-
-        async function grantWelcomeBonus(user) {
-            try {
-                const userRef = doc(db, "users", user.uid);
-                const userSnap = await getDoc(userRef);
-                if (userSnap.exists()) {
-                    const data = userSnap.data();
-                    if (!data[WELCOME_FLAG]) {
-                        const currentBalance = data.balance || 0;
-                        await setDoc(userRef, {
-                            balance: currentBalance + INITIAL_BALANCE,
-                            email: user.email || data.email || "",
-                            [WELCOME_FLAG]: true,
-                            createdAt: data.createdAt || Date.now(),
-                            totalProfit: data.totalProfit || 0,
-                            totalTrades: data.totalTrades || 0,
-                            winningTrades: data.winningTrades || 0,
-                            winRate: data.winRate || 0
-                        }, { merge: true });
-                    }
-                } else {
-                    await setDoc(userRef, {
-                        balance: INITIAL_BALANCE,
-                        email: user.email || "",
-                        [WELCOME_FLAG]: true,
-                        createdAt: Date.now(),
-                        totalProfit: 0,
-                        totalTrades: 0,
-                        winningTrades: 0,
-                        winRate: 0
-                    }, { merge: true });
-                }
-            } catch (e) {
-                console.error("خطأ في منح رصيد الترحيب:", e);
-            }
-        }
-
-        window.register = async () => {
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            try { await createUserWithEmailAndPassword(auth, email, password); } 
-            catch (error) { alert("خطأ: " + error.message); }
-        };
-
-        window.login = async () => {
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            try { await signInWithEmailAndPassword(auth, email, password); } 
-            catch (error) { alert("خطأ في الدخول: " + error.message); }
-        };
-
-        window.logout = () => signOut(auth);
-
-        function startBalanceListener(uid) {
-            if (balanceUnsubscribe) balanceUnsubscribe();
-            const userRef = doc(db, "users", uid);
-            balanceUnsubscribe = onSnapshot(userRef, (docSnap) => {
-                if (docSnap.exists()) {
-                    const balance = docSnap.data().balance || 0;
-                    document.getElementById('user-balance').textContent = balance.toFixed(2);
-                }
-            });
-        }
-
-        window.openLeaderboard = async () => {
-            document.getElementById('leaderboard-popup').style.display = 'block';
-            const tbody = document.getElementById('leaderboard-body');
-            tbody.innerHTML = '<tr><td colspan="5">جاري التحميل...</td></tr>';
-
-            try {
-                const usersRef = collection(db, "users");
-                const q = query(usersRef, orderBy("totalProfit", "desc"), limit(10));
-                const querySnapshot = await getDocs(q);
-
-                tbody.innerHTML = '';
-                let rank = 1;
-
-                querySnapshot.forEach((docSnap) => {
-                    const data = docSnap.data();
-                    const uid = docSnap.id;
-                    
-                    if (!data.totalTrades || data.totalTrades === 0) return;
-
-                    const totalProfit = data.totalProfit || 0;
-                    const totalTrades = data.totalTrades || 0;
-                    const winRate = data.winRate ? data.winRate.toFixed(1) : "0.0";
-                    
-                    let profitColor = totalProfit >= 0 ? '#0ecb81' : '#f6465d';
-                    let rankClass = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : ''));
-                    let medal = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : rank));
-
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td class="${rankClass}">${medal}</td>
-                        <td style="font-size:12px; color:#848e9c;">${data.email || uid.substring(0, 8) + '...'}</td>
-                        <td style="color:${profitColor}; font-weight:bold; direction:ltr;">$${totalProfit.toFixed(2)}</td>
-                        <td>${totalTrades}</td>
-                        <td style="color:${winRate >= 50 ? '#0ecb81' : '#f6465d'};">${winRate}%</td>
-                    `;
-                    tbody.appendChild(tr);
-                    rank++;
-                });
-
-                if (tbody.innerHTML === '') {
-                     tbody.innerHTML = '<tr><td colspan="5">لا توجد بيانات كافية حالياً.</td></tr>';
-                }
-
-            } catch (error) {
-                console.error("Error fetching leaderboard:", error);
-                tbody.innerHTML = '<tr><td colspan="5" style="color:red;">حدث خطأ في جلب البيانات.</td></tr>';
-            }
-        };
-
-        function startTradesListener(uid) {
-            if (tradesUnsubscribe) tradesUnsubscribe();
-            const q = query(collection(db, "trades"), where("userId", "==", uid), limit(50));
-            
-            tradesUnsubscribe = onSnapshot(q, (snapshot) => {
-                const tbody = document.getElementById('history-table-body');
-                tbody.innerHTML = '';
-                
-                let trades = [];
-                snapshot.forEach((docSnap) => {
-                    trades.push({ id: docSnap.id, ...docSnap.data() });
-                });
-                
-                trades.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                const recentTrades = trades.slice(0, 10);
-                
-                recentTrades.forEach((trade) => {
-                    const tradeId = trade.id;
-                    
-                    let dateStr = "-";
-                    if (trade.createdAt) {
-                        dateStr = new Date(trade.createdAt).toLocaleTimeString('ar-EG');
-                    }
-                    
-                    let resultText = trade.status === 'open' ? 'جارية' : (trade.status === 'won' ? 'ربح' : 'خسارة');
-                    let resultColor = trade.status === 'won' ? '#0ecb81' : (trade.status === 'lost' ? '#f6465d' : '#848e9c');
-                    let pnlText = trade.status === 'open' ? '-' : (trade.pnl > 0 ? '+' + (trade.pnl || 0).toFixed(2) + '$' : (trade.pnl || 0).toFixed(2) + '$');
-                    
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td>${dateStr}</td>
-                        <td>${trade.symbol || '-'}</td>
-                        <td>${trade.direction === 'call' ? 'صعود' : 'هبوط'}</td>
-                        <td>$${trade.amount || 0}</td>
-                        <td style="color:${resultColor}; font-weight:bold;">${resultText}</td>
-                        <td style="color:${resultColor};">${pnlText}</td>
-                    `;
-                    tbody.appendChild(tr);
-
-                    if (trade.status !== 'open' && !window.processedTrades.has(tradeId)) {
-                        window.processedTrades.add(tradeId);
-                        showResultPopup(trade);
-                    }
-                });
-            });
-        }
-
-        function showResultPopup(trade) {
-            const popup = document.getElementById('result-popup');
-            const title = document.getElementById('popup-title');
-            const pnl = document.getElementById('popup-pnl');
-
-            if (trade.status === 'won') {
-                title.textContent = "🎉 ربحت!";
-                title.style.color = "#0ecb81";
-                pnl.textContent = `+ $${(trade.pnl || 0).toFixed(2)}`;
-                pnl.style.color = "#0ecb81";
-            } else {
-                title.textContent = "❌ خسرت";
-                title.style.color = "#f6465d";
-                pnl.textContent = `- $${Math.abs(trade.pnl || 0).toFixed(2)}`;
-                pnl.style.color = "#f6465d";
-            }
-            popup.style.display = 'block';
-        }
-
-        const API_BASE_URL = "https://qubix-engine-new.05318352256cc.workers.dev";
-        const canvas = document.getElementById('chart');
-        const ctx = canvas.getContext('2d');
-        const chartArea = document.querySelector('.chart-area');
-        
-        let currentSymbol = null, candles = [], latestPrice = 0, previousPrice = 0, ws = null;
-        let rawTicks = []; 
-        let currentTimeframe = 60; // بالثواني
-        const maxCandles = 50;
-        let fetchInterval = null;
-
-        function resizeCanvas() {
-            canvas.width = chartArea.clientWidth;
-            canvas.height = chartArea.clientHeight;
-            drawChart();
-        }
-        window.addEventListener('resize', resizeCanvas);
-
-        function drawChart() {
-            if (!canvas.width || !canvas.height) return;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            const padding = { top: 30, bottom: 30, left: 10, right: 80 };
-            const chartWidth = canvas.width - padding.left - padding.right;
-            const chartHeight = canvas.height - padding.top - padding.bottom;
-
-            ctx.strokeStyle = '#2b3139';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            for (let i = 0; i <= 5; i++) {
-                const y = padding.top + (chartHeight / 5) * i;
-                ctx.moveTo(padding.left, y);
-                ctx.lineTo(canvas.width - padding.right, y);
-            }
-            ctx.stroke();
-
-            if (candles.length === 0) return;
-
-            let minPrice = Infinity, maxPrice = -Infinity;
-            candles.forEach(c => { if (c.low < minPrice) minPrice = c.low; if (c.high > maxPrice) maxPrice = c.high; });
-
-            const priceRange = maxPrice - minPrice || 1;
-            minPrice -= priceRange * 0.1; maxPrice += priceRange * 0.1;
-
-            const getY = (price) => padding.top + chartHeight - ((price - minPrice) / (maxPrice - minPrice)) * chartHeight;
-            const spacing = chartWidth / maxCandles;
-            const candleWidth = Math.max(2, Math.floor(spacing) - 2);
-
-            candles.forEach((candle, index) => {
-                const x = padding.left + index * spacing + spacing / 2;
-                const isUp = candle.close >= candle.open;
-                ctx.strokeStyle = isUp ? '#0ecb81' : '#f6465d';
-                ctx.fillStyle = ctx.strokeStyle;
-
-                ctx.beginPath();
-                ctx.moveTo(x, getY(candle.high));
-                ctx.lineTo(x, getY(candle.low));
-                ctx.stroke();
-
-                const openY = getY(candle.open), closeY = getY(candle.close);
-                const topY = Math.min(openY, closeY);
-                const height = Math.max(1, Math.abs(openY - closeY));
-                ctx.fillRect(x - candleWidth / 2, topY, candleWidth, height);
-            });
-
-            const last = candles[candles.length - 1];
-            const lastY = getY(last.close);
-            ctx.fillStyle = last.close >= last.open ? '#0ecb81' : '#f6465d';
-            ctx.fillRect(canvas.width - padding.right, lastY - 12, padding.right, 24);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 12px Arial';
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
-        }
-
-        // ✅ دالة بناء الشموع من النبضات بدقة
-        function buildCandlesFromTicks() {
-            if (rawTicks.length === 0) return;
-            
-            rawTicks.sort((a, b) => a.timestamp - b.timestamp);
-            const grouped = {};
-
-            rawTicks.forEach(tick => {
-                const bucketTime = Math.floor(tick.timestamp / (currentTimeframe * 1000)) * (currentTimeframe * 1000);
-                
-                if (!grouped[bucketTime]) {
-                    grouped[bucketTime] = { 
-                        open: tick.price, high: tick.price, low: tick.price, close: tick.price, timestamp: bucketTime 
-                    };
-                } else {
-                    grouped[bucketTime].high = Math.max(grouped[bucketTime].high, tick.price);
-                    grouped[bucketTime].low = Math.min(grouped[bucketTime].low, tick.price);
-                    grouped[bucketTime].close = tick.price;
-                }
-            });
-
-            candles = Object.values(grouped);
-            if (candles.length > maxCandles) {
-                candles = candles.slice(candles.length - maxCandles);
-            }
-            drawChart();
-        }
-
-        async function loadHistoricalCandles(symbol) {
-            try {
-                if (symbol.includes('OTC')) {
-                    const encodedSymbol = encodeURIComponent(symbol);
-                    const response = await fetch(`${API_BASE_URL}/api/market/history?symbol=${encodedSymbol}&limit=50`);
-                    if (!response.ok) return;
-                    const data = await response.json();
-                    
-                    if (data && data.length > 0) {
-                        rawTicks = [];
-                        // نقوم بتكسير شموع الدقيقة القادمة من الخادم إلى 12 جزء (كل 5 ثوانٍ)
-                        // لكي يتمكن المتصفح من تجميعها بشكل صحيح
-                        data.forEach(candle => {
-                            for (let i = 0; i < 12; i++) {
-                                rawTicks.push({
-                                    price: candle.open + ((candle.close - candle.open) * (i / 11)),
-                                    timestamp: candle.timestamp + (i * 5000)
-                                });
-                            }
-                        });
-                        buildCandlesFromTicks();
-                    }
-                } else {
-                    const bqSymbol = symbol.replace('/', '');
-                    let interval = "1m";
-                    if (currentTimeframe === 300) interval = "5m";
-                    else if (currentTimeframe === 900) interval = "15m";
-                    else if (currentTimeframe === 3600) interval = "1h";
-                    
-                    const response = await fetch(`https://biquote.io/api/${bqSymbol}/ohlc?interval=${interval}&limit=50`);
-                    if (!response.ok) return;
-                    
-                    const data = await response.json();
-                    if (data && data.bars && data.bars.length > 0) {
-                        candles = data.bars
-                            .filter(b => !b.isOpen)
-                            .reverse()
-                            .map(b => ({
-                                open: b.open, high: b.high, low: b.low, close: b.close,
-                                timestamp: new Date(b.openTime).getTime()
-                            }));
-                            
-                        if (candles.length > 0) {
-                            latestPrice = candles[candles.length - 1].close;
-                            document.getElementById('current-price').textContent = latestPrice.toFixed(4);
-                        }
-                        drawChart();
-                    }
-                }
-            } catch (e) {
-                console.error("Historical candles error:", e);
-            }
-        }
-
-        async function fetchBiquotePrice(symbol) {
-            try {
-                const formattedSymbol = symbol.replace('/', '');
-                const response = await fetch(`https://biquote.io/api/${formattedSymbol}`);
-                if (!response.ok) return null;
-                const data = await response.json();
-                if (data && data.mid) return data.mid;
-                if (data && data.last && data.last > 0) return data.last;
-                return null;
-            } catch (error) {
-                return null;
-            }
-        }
-
-        async function initMarketPairs() {
-            const select = document.getElementById('symbol-select');
-            select.innerHTML = '<option value="">جاري جلب الأزواج...</option>';
-            
-            let realPairs = [];
-            try {
-                const response = await fetch("https://biquote.io/api/symbols");
-                if (response.ok) {
-                    const symbols = await response.json();
-                    realPairs = symbols
-                        .filter(s => s.length === 6 && !s.includes('USDT')) 
-                        .map(s => `${s.substring(0, 3)}/${s.substring(3)}`);
-                }
-            } catch (e) {}
-
-            realPairs.push("BTC/USDT", "ETH/USDT", "BNB/USDT", "SOL/USDT");
-
-            select.innerHTML = '';
-            
-            if (realPairs.length > 0) {
-                const optgroupReal = document.createElement('optgroup');
-                optgroupReal.label = "أزواج حقيقية (Live)";
-                realPairs.forEach(symbol => {
-                    const opt = document.createElement('option');
-                    opt.value = symbol; opt.textContent = symbol;
-                    optgroupReal.appendChild(opt);
-                });
-                select.appendChild(optgroupReal);
-            }
-
-            const optgroupOTC = document.createElement('optgroup');
-            optgroupOTC.label = "أزواج وهمية (OTC)";
-            OTC_PAIRS.forEach(symbol => {
-                const opt = document.createElement('option');
-                opt.value = symbol; opt.textContent = symbol;
-                optgroupOTC.appendChild(opt);
-            });
-            select.appendChild(optgroupOTC);
-
-            currentSymbol = realPairs.length > 0 ? realPairs[0] : OTC_PAIRS[0];
-            select.value = currentSymbol;
-            document.getElementById('current-symbol').textContent = currentSymbol;
-        }
-
-        window.changeTimeframe = () => {
-            const select = document.getElementById('timeframe-select');
-            currentTimeframe = parseInt(select.value);
-            
-            if (currentSymbol.includes('OTC')) {
-                // إعادة بناء الشموع من النبضات المخزنة (الأزواج الوهمية)
-                buildCandlesFromTicks();
-            } else {
-                // جلب تاريخي جديد من Biquote (للأزواج الحقيقية)
-                loadHistoricalCandles(currentSymbol);
-            }
-        };
-
-        function connectWebSocket() {
-            if (ws) ws.close();
-            if (fetchInterval) clearInterval(fetchInterval);
-
-            const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
-            const wsHost = API_BASE_URL.replace('https://', '').replace('http://', '');
-            ws = new WebSocket(`${wsProtocol}${wsHost}/api/market/live`);
-
-            ws.onmessage = (event) => {
-                const data = JSON.parse(event.data);
-                if (currentSymbol && currentSymbol.includes('OTC') && data.pairs) {
-                    const pairData = data.pairs.find(p => p.symbol === currentSymbol);
-                    if (pairData) {
-                        previousPrice = latestPrice;
-                        latestPrice = pairData.lastPrice;
-
-                        document.getElementById('current-symbol').textContent = currentSymbol;
-                        const priceEl = document.getElementById('current-price');
-                        priceEl.textContent = latestPrice < 10 ? latestPrice.toFixed(4) : latestPrice.toFixed(2);
-                        
-                        if (latestPrice > previousPrice) priceEl.className = 'price-up';
-                        else if (latestPrice < previousPrice) priceEl.className = 'price-down';
-
-                        // إضافة النبضة الحية
-                        rawTicks.push({ price: latestPrice, timestamp: pairData.timestamp });
-                        if (rawTicks.length > 2000) rawTicks.shift(); 
-                        
-                        buildCandlesFromTicks();
-                    }
-                }
-            };
-
-            loadHistoricalCandles(currentSymbol);
-            
-            fetchInterval = setInterval(async () => {
-                if (!currentSymbol || currentSymbol.includes('OTC')) return;
-                
-                const price = await fetchBiquotePrice(currentSymbol);
-                if (price) {
-                    previousPrice = latestPrice;
-                    latestPrice = price;
-
-                    document.getElementById('current-symbol').textContent = currentSymbol;
-                    const priceEl = document.getElementById('current-price');
-                    priceEl.textContent = latestPrice < 10 ? latestPrice.toFixed(4) : latestPrice.toFixed(2);
-                    
-                    if (latestPrice > previousPrice) priceEl.className = 'price-up';
-                    else if (latestPrice < previousPrice) priceEl.className = 'price-down';
-                }
-            }, 1500);
-        }
-
-        document.getElementById('symbol-select').addEventListener('change', (e) => {
-            currentSymbol = e.target.value;
-            rawTicks = []; 
-            candles = [];
-            drawChart();
-            connectWebSocket();
-        });
-
-        async function executeTrade(direction) {
-            const user = window.firebaseAuth.currentUser;
-            if (!user) return alert("يجب تسجيل الدخول أولاً");
-
-            const token = await user.getIdToken();
-            const amount = parseFloat(document.getElementById('trade-amount').value);
-            const duration = parseInt(document.getElementById('trade-duration').value);
-            if (!currentSymbol) return alert("اختر الزوج أولاً");
-            if (amount <= 0) return alert("أدخل مبلغاً صحيحاً");
-            if (latestPrice <= 0) return alert("انتظر تحميل السعر أولاً");
-
-            const userRef = doc(db, "users", user.uid);
-            const userSnap = await getDoc(userRef);
-            if (!userSnap.exists()) return alert("لا يوجد حساب");
-            
-            const currentBalance = userSnap.data().balance || 0;
-            if (currentBalance < amount) return alert("رصيدك غير كافي");
-
-            const btn = direction === 'call' ? document.querySelector('.btn-call') : document.querySelector('.btn-put');
-            const originalText = btn.textContent;
-            btn.textContent = "..."; btn.disabled = true;
-
-            const now = Date.now();
-            const tradeId = `${user.uid}_${now}`;
-
-            try {
-                await updateDoc(userRef, { balance: currentBalance - amount });
-
-                const expiresAt = now + (duration * 1000);
-                
-                await setDoc(doc(db, "trades", tradeId), {
-                    userId: user.uid,
-                    symbol: currentSymbol,
-                    direction: direction,
-                    amount: amount,
-                    entryPrice: latestPrice,
-                    status: 'open',
-                    pnl: 0,
-                    createdAt: now,
-                    expiresAt: expiresAt
-                });
-
-                const response = await fetch(`${API_BASE_URL}/api/trade/open`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                    body: JSON.stringify({ 
-                        symbol: currentSymbol, 
-                        direction, 
-                        amount, 
-                        entryPrice: latestPrice, 
-                        durationSeconds: duration,
-                        tradeId: tradeId
-                    })
-                });
-                
-                if (!response.ok) {
-                    const errorText = await response.text();
-                    throw new Error(`فشل السيرفر: ${errorText}`);
-                }
-
-                const data = await response.json();
-                if (!data.success) {
-                    throw new Error(data.error || "خطأ غير معروف من السيرفر");
-                }
-
-            } catch (e) { 
-                console.error("تفاصيل الخطأ:", e);
-                alert("خطأ: " + e.message); 
-                
-                await updateDoc(userRef, { balance: currentBalance });
-                await deleteDoc(doc(db, "trades", tradeId));
-            }
-            finally { 
-                btn.textContent = originalText; 
-                btn.disabled = false; 
-            }
-        }
-
-        window.executeTrade = executeTrade;
-    </script>
+<div id="auth-screen">
+<h2>QUBIX تسجيل الدخول</h2>
+<input type="email" id="email" placeholder="البريد الإلكتروني" autocomplete="email">
+<input type="password" id="password" placeholder="كلمة المرور" autocomplete="current-password">
+<button class="btn-login" onclick="login()">دخول</button>
+<button class="btn-register" onclick="register()">حساب جديد</button>
+<div style="clear:both"></div>
+</div>
+
+<div id="trading-screen">
+<div class="top-bar">
+  <h1>QUBIX</h1>
+  <div class="user-info">
+    <button onclick="openLeaderboard()" style="background:#2962FF;color:white;border:0;padding:8px 12px;border-radius:5px;font-weight:bold;cursor:pointer">🏆 صدارة المتداولين</button>
+    <a href="copy.html" style="background:#fcd535;color:#1e2329;text-decoration:none;padding:8px 12px;border-radius:5px;font-weight:bold">👥 نسخ المتداولين</a>
+    <div class="balance-box">الرصيد: <span id="user-balance">0.00</span> $</div>
+    <button class="logout-btn" onclick="logout()">خروج</button>
+  </div>
+</div>
+<div class="chart-area">
+  <div class="info-panel">
+    <div>الزوج: <span id="current-symbol" style="font-weight:bold;color:white">جاري التحميل...</span></div>
+    <div>السعر: <span id="current-price" class="price-up">-</span></div>
+    <div>الفريم: <span id="current-timeframe-label">دقيقة واحدة</span></div>
+  </div>
+  <canvas id="chart"></canvas>
+  <div class="chart-note" id="chart-note">بيانات OTC الأساسية: شموع دقيقة واحدة</div>
+</div>
+<div class="controls">
+  <div class="input-group"><label>الزوج</label><select id="symbol-select"><option value="">جاري التحميل...</option></select></div>
+  <div class="input-group"><label>الفريم</label><select id="timeframe-select" onchange="changeTimeframe()">
+    <option value="5">5 ثوانٍ</option><option value="15">15 ثانية</option><option value="30">30 ثانية</option><option value="60" selected>دقيقة واحدة</option>
+  </select></div>
+  <div class="input-group"><label>المبلغ ($)</label><input type="number" id="trade-amount" value="10" min="1" step="1"></div>
+  <div class="input-group"><label>المدة</label><select id="trade-duration"><option value="10">10 ثواني</option><option value="30">30 ثانية</option><option value="60">دقيقة</option></select></div>
+  <div class="trade-buttons"><button class="btn btn-call" onclick="executeTrade('call')">صعود (Call)</button><button class="btn btn-put" onclick="executeTrade('put')">هبوط (Put)</button></div>
+</div>
+<div class="history-panel">
+<h3>سجل الصفقات الأخيرة</h3>
+<table class="history-table"><thead><tr><th>الوقت</th><th>الزوج</th><th>الاتجاه</th><th>المبلغ</th><th>النتيجة</th><th>الربح/الخسارة</th></tr></thead><tbody id="history-table-body"></tbody></table>
+</div>
+</div>
+
+<div id="result-popup" class="popup"><h2 id="popup-title"></h2><p id="popup-pnl"></p><button class="popup-btn" onclick="document.getElementById('result-popup').style.display='none'">إغلاق</button></div>
+<div id="leaderboard-popup" class="popup">
+<h2>🏆 صدارة المتداولين</h2><p style="text-align:center;color:#848e9c;font-size:14px">أعلى 10 متداولين حسب صافي الربح</p>
+<table class="leaderboard-table"><thead><tr><th>الترتيب</th><th>المعرف (UID)</th><th>صافي الربح</th><th>إجمالي الصفقات</th><th>نسبة الربح</th></tr></thead><tbody id="leaderboard-body"><tr><td colspan="5">جاري التحميل...</td></tr></tbody></table>
+<div style="text-align:center;margin-top:20px"><button class="popup-btn" onclick="document.getElementById('leaderboard-popup').style.display='none'">إغلاق</button></div>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {getFirestore,doc,onSnapshot,collection,query,where,limit,setDoc,getDoc,updateDoc,deleteDoc,getDocs,orderBy} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig={apiKey:"AIzaSyAe_j-H9aBUbqG2tdEeyotuMv-Q65NdiTc",authDomain:"little-b1c6c.firebaseapp.com",projectId:"little-b1c6c",storageBucket:"little-b1c6c.firebasestorage.app",messagingSenderId:"45594244959",appId:"1:45594244959:web:f9817b9fea4a57f2a068ea",measurementId:"G-1H6TM06PD8"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+window.firebaseAuth=auth;window.firebaseDb=db;
+
+let balanceUnsubscribe=null,tradesUnsubscribe=null;
+window.processedTrades=new Set();
+const INITIAL_BALANCE=15000,WELCOME_FLAG="welcomeBonusGranted";
+const API_BASE_URL="https://qubix-engine-new.05318352256cc.workers.dev";
+const OTC_PAIRS=["EUR/USD (OTC)","AUD/USD (OTC)","TRY/USD (OTC)","NZD/CAD (OTC)","AUD/CHF (OTC)","AUD/NZD (OTC)","CHF/JPY (OTC)","GBP/JPY (OTC)","GBP/USD (OTC)","JPY/USD (OTC)","USD/CHF (OTC)","GBP/NZD (OTC)","BTC/USDT (OTC)","ETH/USDT (OTC)","BNB/USDT (OTC)","SOL/USDT (OTC)","XRP/USDT (OTC)","ADA/USDT (OTC)","DOGE/USDT (OTC)","AVAX/USDT (OTC)","DOT/USDT (OTC)","LINK/USDT (OTC)","MATIC/USDT (OTC)","LTC/USDT (OTC)","UNI/USDT (OTC)","ATOM/USDT (OTC)"];
+
+let currentSymbol=null,candles=[],latestPrice=0,previousPrice=0,ws=null,fetchInterval=null;
+let currentTimeframe=60;
+const maxCandles=100;
+let otcMinuteCandles=[];      // المصدر الأساسي لـ OTC: شموع دقيقة واحدة من السيرفر
+let otcLiveTicks=[];          // نبضات حقيقية وصلت بعد تحميل التاريخ
+let liveBarsByBucket=new Map();
+let historyRequestId=0;
+const canvas=document.getElementById("chart"),ctx=canvas.getContext("2d"),chartArea=document.querySelector(".chart-area");
+
+function resizeCanvas(){
+  const rect=chartArea.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);
+  canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);drawChart();
+}
+window.addEventListener("resize",resizeCanvas);
+
+function drawChart(){
+  const w=chartArea.clientWidth,h=chartArea.clientHeight;
+  if(!w||!h)return;
+  ctx.clearRect(0,0,w,h);
+  const pad={top:35,bottom:25,left:12,right:78},cw=w-pad.left-pad.right,ch=h-pad.top-pad.bottom;
+  ctx.strokeStyle="#2b3139";ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){const y=pad.top+ch*i/5;ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(w-pad.right,y);ctx.stroke();}
+  if(!candles.length)return;
+  let min=Infinity,max=-Infinity;
+  for(const c of candles){min=Math.min(min,c.low);max=Math.max(max,c.high);}
+  const range=max-min||Math.max(Math.abs(max)*.001,0.00001);min-=range*.1;max+=range*.1;
+  const yOf=p=>pad.top+ch-(p-min)/(max-min)*ch;
+  const spacing=cw/maxCandles,bodyW=Math.max(2,Math.floor(spacing)-2);
+  candles.forEach((c,i)=>{
+    const x=pad.left+i*spacing+spacing/2,up=c.close>=c.open,color=up?"#0ecb81":"#f6465d";
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,yOf(c.high));ctx.lineTo(x,yOf(c.low));ctx.stroke();
+    const oy=yOf(c.open),cy=yOf(c.close);ctx.fillRect(x-bodyW/2,Math.min(oy,cy),bodyW,Math.max(1,Math.abs(oy-cy)));
+  });
+  const last=candles[candles.length-1],ly=yOf(last.close);
+  ctx.fillStyle=last.close>=last.open?"#0ecb81":"#f6465d";ctx.fillRect(w-pad.right,ly-11,pad.right,22);
+  ctx.fillStyle="#fff";ctx.font="bold 11px Arial";ctx.textAlign="right";ctx.textBaseline="middle";
+  ctx.fillText(formatPrice(last.close),w-5,ly);
+}
+function formatPrice(p){return p<10?Number(p).toFixed(5):Number(p).toFixed(2);}
+function timeframeLabel(tf){return tf===5?"5 ثوانٍ":tf===15?"15 ثانية":tf===30?"30 ثانية":"دقيقة واحدة";}
+
+/*
+ * تحويل شمعة OTC الدقيقة إلى شموع فرعية:
+ * الدقيقة هي المصدر التاريخي الأساسي.
+ * 60 ثانية: نعرض OHLC الأصلي دون تغيير.
+ * 30/15/5 ثوانٍ: نشتق شموعاً تقديرية من OHLC الدقيقة.
+ *
+ * تنبيه دقة: شمعة الدقيقة لا تحتوي مسار السعر الداخلي؛ لذلك لا يمكن استعادة
+ * OHLC الحقيقي للفترات الأصغر منها. التقسيم أدناه تقديري للعرض فقط.
+ * الشموع الفرعية الحالية تُحدّث بعد ذلك بالنبضات الحية الفعلية.
+ */
+function deriveSubCandlesFromMinute(minute){
+  if(currentTimeframe===60)return [{...minute}];
+  const count=60/currentTimeframe;
+  const points=[];
+  // مسار تقديري يحافظ على O/H/L/C الأصلية، ولا يدّعي أنه تاريخ تيكات فعلي.
+  // يوزع القمة والقاع داخل الدقيقة مع ربط البداية والنهاية بأسعار الافتتاح والإغلاق.
+  const highIndex=Math.max(0,Math.min(count-1,Math.floor(count/3)));
+  const lowIndex=Math.max(0,Math.min(count-1,Math.floor(2*count/3)));
+  for(let i=0;i<=count;i++){
+    let p;
+    if(i<=highIndex)p=minute.open+(minute.high-minute.open)*(i/Math.max(1,highIndex));
+    else if(i<=lowIndex)p=minute.high+(minute.low-minute.high)*((i-highIndex)/Math.max(1,lowIndex-highIndex));
+    else p=minute.low+(minute.close-minute.low)*((i-lowIndex)/Math.max(1,count-lowIndex));
+    points.push(p);
+  }
+  const out=[];
+  for(let i=0;i<count;i++){
+    let o=points[i],c=points[i+1],hi=Math.max(o,c),lo=Math.min(o,c);
+    if(i===highIndex)hi=Math.max(hi,minute.high);
+    if(i===lowIndex)lo=Math.min(lo,minute.low);
+    out.push({timestamp:minute.timestamp+i*currentTimeframe*1000,open:o,high:hi,low:lo,close:c,isEstimated:true});
+  }
+  return out;
+}
+function rebuildOTCCandles(){
+  const derived=[];
+  for(const minute of otcMinuteCandles)derived.push(...deriveSubCandlesFromMinute(minute));
+  // ادمج النبضات الحية مع الشمعة الفرعية الموافقة زمنياً.
+  const liveGroups=new Map();
+  for(const t of otcLiveTicks){
+    const bucket=Math.floor(t.timestamp/(currentTimeframe*1000))*(currentTimeframe*1000);
+    let b=liveGroups.get(bucket);
+    if(!b)b={timestamp:bucket,open:t.price,high:t.price,low:t.price,close:t.price,isLive:true};
+    else{b.high=Math.max(b.high,t.price);b.low=Math.min(b.low,t.price);b.close=t.price;}
+    liveGroups.set(bucket,b);
+  }
+  const byTime=new Map(derived.map(c=>[c.timestamp,c]));
+  for(const [bucket,live] of liveGroups){
+    const old=byTime.get(bucket);
+    if(old){
+      // نبضات الحية تضبط الإغلاق والحدود الحية، مع إبقاء افتتاح التاريخي.
+      old.high=Math.max(old.high,live.high);old.low=Math.min(old.low,live.low);old.close=live.close;old.isLive=true;
+    }else byTime.set(bucket,live);
+  }
+  candles=Array.from(byTime.values()).sort((a,b)=>a.timestamp-b.timestamp).slice(-maxCandles);
+  if(candles.length)latestPrice=candles[candles.length-1].close;
+  drawChart();
+}
+function addOTCTick(price,timestamp){
+  const p=Number(price),ts=normalizeTimestamp(timestamp);
+  if(!Number.isFinite(p)||p<=0||!ts)return;
+  const last=otcLiveTicks[otcLiveTicks.length-1];
+  if(last&&ts<last.timestamp)return;
+  otcLiveTicks.push({price:p,timestamp:ts});
+  if(otcLiveTicks.length>12000)otcLiveTicks.splice(0,otcLiveTicks.length-12000);
+  rebuildOTCCandles();
+}
+function normalizeTimestamp(v){
+  let n=Number(v);if(!Number.isFinite(n)||n<=0)return null;
+  if(n<1e12)n*=1000;
+  return n;
+}
+function normalizeMinuteRows(data){
+  const rows=Array.isArray(data)?data:(data?.candles||data?.bars||[]);
+  return rows.map(r=>{
+    const timestamp=normalizeTimestamp(r.timestamp??r.openTime??r.time??r.t);
+    const open=Number(r.open),high=Number(r.high),low=Number(r.low),close=Number(r.close);
+    if(!timestamp||![open,high,low,close].every(Number.isFinite))return null;
+    return {timestamp:Math.floor(timestamp/60000)*60000,open,high,low,close,isEstimated:false};
+  }).filter(Boolean).sort((a,b)=>a.timestamp-b.timestamp);
+}
+
+async function loadHistoricalCandles(symbol){
+  const req=++historyRequestId;
+  try{
+    if(symbol.includes("(OTC)")){
+      const url=`${API_BASE_URL}/api/market/history?symbol=${encodeURIComponent(symbol)}&limit=150`;
+      const response=await fetch(url,{cache:"no-store"});
+      if(!response.ok)throw new Error(`HTTP ${response.status}`);
+      const data=await response.json();
+      if(req!==historyRequestId||symbol!==currentSymbol)return;
+      // نقطة مهمة: endpoint الخاص بـ OTC يعيد شموع دقيقة واحدة دائماً.
+      // لا نطلب من الخادم فريم 5/15/30، بل نشتقها من شموع الدقيقة نفسها.
+      otcMinuteCandles=normalizeMinuteRows(data);
+      rebuildOTCCandles();
+      const note=document.getElementById("chart-note");
+      note.textContent=currentTimeframe===60
+        ?"OTC: شموع دقيقة أصلية من الخادم"
+        :"OTC: فريم فرعي مشتق تقديرياً من شموع الدقيقة + تحديث حي";
+    }else{
+      const pair=symbol.replace("/","");
+      let interval="1m";
+      // مزود الأزواج الحقيقية لا يدعم ثواني هنا؛ نعرض دقيقة المصدر كما هي.
+      if(currentTimeframe===60)interval="1m";
+      const response=await fetch(`https://biquote.io/api/${pair}/ohlc?interval=${interval}&limit=150`,{cache:"no-store"});
+      if(!response.ok)throw new Error(`HTTP ${response.status}`);
+      const data=await response.json();
+      if(req!==historyRequestId||symbol!==currentSymbol)return;
+      candles=(data?.bars||[]).filter(b=>!b.isOpen).reverse().map(b=>({
+        timestamp:normalizeTimestamp(b.openTime),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close)
+      })).filter(c=>c.timestamp&&[c.open,c.high,c.low,c.close].every(Number.isFinite)).slice(-maxCandles);
+      if(candles.length)latestPrice=candles[candles.length-1].close;
+      drawChart();
+      document.getElementById("chart-note").textContent="Live: بيانات دقيقة من مزود الأسعار";
+    }
+    updatePriceDisplay();
+  }catch(e){console.error("Historical candles error:",e);document.getElementById("chart-note").textContent="تعذر تحميل التاريخ؛ بانتظار بيانات حية";}
+}
+function updatePriceDisplay(){
+  const el=document.getElementById("current-price");
+  if(latestPrice>0)el.textContent=formatPrice(latestPrice);
+  document.getElementById("current-symbol").textContent=currentSymbol||"-";
+}
+async function fetchBiquotePrice(symbol){
+  try{
+    const response=await fetch(`https://biquote.io/api/${symbol.replace("/","")}`,{cache:"no-store"});
+    if(!response.ok)return null;const data=await response.json();
+    if(data?.mid>0)return Number(data.mid);if(data?.last>0)return Number(data.last);return null;
+  }catch{return null;}
+}
+async function initMarketPairs(){
+  const select=document.getElementById("symbol-select");select.innerHTML='<option value="">جاري جلب الأزواج...</option>';
+  let realPairs=[];
+  try{
+    const r=await fetch("https://biquote.io/api/symbols");
+    if(r.ok){const symbols=await r.json();realPairs=symbols.filter(s=>s.length===6&&!s.includes("USDT")).map(s=>`${s.slice(0,3)}/${s.slice(3)}`);}
+  }catch(e){console.warn("Symbols list unavailable",e);}
+  for(const s of ["BTC/USDT","ETH/USDT","BNB/USDT","SOL/USDT"])if(!realPairs.includes(s))realPairs.push(s);
+  select.innerHTML="";
+  const realGroup=document.createElement("optgroup");realGroup.label="أزواج حقيقية (Live)";
+  realPairs.forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;realGroup.appendChild(o);});
+  select.appendChild(realGroup);
+  const otcGroup=document.createElement("optgroup");otcGroup.label="أزواج OTC";
+  OTC_PAIRS.forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;otcGroup.appendChild(o);});
+  select.appendChild(otcGroup);
+  currentSymbol=realPairs[0]||OTC_PAIRS[0];select.value=currentSymbol;
+  document.getElementById("current-symbol").textContent=currentSymbol;
+}
+
+function connectWebSocket(){
+  if(ws){try{ws.onmessage=null;ws.close();}catch{}ws=null;}
+  if(fetchInterval){clearInterval(fetchInterval);fetchInterval=null;}
+  const host=API_BASE_URL.replace(/^https?:\/\//,"");
+  ws=new WebSocket(`wss://${host}/api/market/live`);
+  ws.onmessage=(event)=>{
+    let data;try{data=JSON.parse(event.data);}catch{return;}
+    if(!currentSymbol?.includes("(OTC)")||!Array.isArray(data.pairs))return;
+    const pair=data.pairs.find(p=>p.symbol===currentSymbol);
+    if(!pair)return;
+    previousPrice=latestPrice;latestPrice=Number(pair.lastPrice)||latestPrice;
+    if(pair.lastPrice>0)addOTCTick(pair.lastPrice,pair.timestamp??Date.now());
+    updatePriceDisplay();
+    const el=document.getElementById("current-price");
+    el.className=latestPrice>=previousPrice?"price-up":"price-down";
+  };
+  ws.onerror=e=>console.warn("Market websocket error",e);
+  ws.onclose=()=>console.warn("Market websocket disconnected");
+  loadHistoricalCandles(currentSymbol);
+  fetchInterval=setInterval(async()=>{
+    if(!currentSymbol||currentSymbol.includes("(OTC)"))return;
+    const price=await fetchBiquotePrice(currentSymbol);
+    if(price){
+      previousPrice=latestPrice;latestPrice=price;updatePriceDisplay();
+      const el=document.getElementById("current-price");el.className=price>=previousPrice?"price-up":"price-down";
+      // لا ننشئ شموع ثوانٍ للأزواج الحقيقية من polling متقطع؛ المصدر التاريخي المعروض دقيقة.
+    }
+  },1500);
+}
+document.getElementById("symbol-select").addEventListener("change",e=>{
+  currentSymbol=e.target.value;latestPrice=0;previousPrice=0;otcMinuteCandles=[];otcLiveTicks=[];candles=[];
+  drawChart();updatePriceDisplay();connectWebSocket();
+});
+window.changeTimeframe=async()=>{
+  const tf=Number(document.getElementById("timeframe-select").value);
+  if(![5,15,30,60].includes(tf))return;
+  currentTimeframe=tf;
+  document.getElementById("current-timeframe-label").textContent=timeframeLabel(tf);
+  if(currentSymbol?.includes("(OTC)"))rebuildOTCCandles();
+  await loadHistoricalCandles(currentSymbol);
+};
+
+onAuthStateChanged(auth,async user=>{
+  if(user){
+    document.getElementById("auth-screen").style.display="none";
+    document.getElementById("trading-screen").style.display="flex";
+    setTimeout(resizeCanvas,120);
+    await initMarketPairs();connectWebSocket();
+    startBalanceListener(user.uid);startTradesListener(user.uid);
+    await grantWelcomeBonus(user);
+  }else{
+    document.getElementById("auth-screen").style.display="block";
+    document.getElementById("trading-screen").style.display="none";
+    if(balanceUnsubscribe)balanceUnsubscribe();
+    if(tradesUnsubscribe)tradesUnsubscribe();
+    if(ws){ws.close();ws=null;}
+    if(fetchInterval){clearInterval(fetchInterval);fetchInterval=null;}
+  }
+});
+async function grantWelcomeBonus(user){
+  try{
+    const ref=doc(db,"users",user.uid),snap=await getDoc(ref);
+    if(snap.exists()){
+      const d=snap.data();
+      if(!d[WELCOME_FLAG])await setDoc(ref,{balance:(d.balance||0)+INITIAL_BALANCE,email:user.email||d.email||"",[WELCOME_FLAG]:true,createdAt:d.createdAt||Date.now(),totalProfit:d.totalProfit||0,totalTrades:d.totalTrades||0,winningTrades:d.winningTrades||0,winRate:d.winRate||0},{merge:true});
+    }else await setDoc(ref,{balance:INITIAL_BALANCE,email:user.email||"",[WELCOME_FLAG]:true,createdAt:Date.now(),totalProfit:0,totalTrades:0,winningTrades:0,winRate:0},{merge:true});
+  }catch(e){console.error("Welcome bonus error",e);}
+}
+window.register=async()=>{
+  const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
+  try{await createUserWithEmailAndPassword(auth,email,password);}catch(e){alert("خطأ: "+e.message);}
+};
+window.login=async()=>{
+  const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
+  try{await signInWithEmailAndPassword(auth,email,password);}catch(e){alert("خطأ في الدخول: "+e.message);}
+};
+window.logout=()=>signOut(auth);
+function startBalanceListener(uid){
+  if(balanceUnsubscribe)balanceUnsubscribe();
+  balanceUnsubscribe=onSnapshot(doc(db,"users",uid),s=>{
+    if(s.exists())document.getElementById("user-balance").textContent=Number(s.data().balance||0).toFixed(2);
+  });
+}
+window.openLeaderboard=async()=>{
+  document.getElementById("leaderboard-popup").style.display="block";
+  const body=document.getElementById("leaderboard-body");body.innerHTML='<tr><td colspan="5">جاري التحميل...</td></tr>';
+  try{
+    const snap=await getDocs(query(collection(db,"users"),orderBy("totalProfit","desc"),limit(10)));
+    body.innerHTML="";let rank=1;
+    snap.forEach(ds=>{
+      const d=ds.data();if(!d.totalTrades)return;
+      const profit=Number(d.totalProfit||0),trades=Number(d.totalTrades||0),rate=Number(d.winRate||0);
+      const rc=rank===1?"rank-1":rank===2?"rank-2":rank===3?"rank-3":"";
+      const medal=rank===1?"🥇":rank===2?"🥈":rank===3?"🥉":rank;
+      const tr=document.createElement("tr");
+      const vals=[medal,d.email||ds.id.slice(0,8)+"...",`$${profit.toFixed(2)}`,trades,rate.toFixed(1)+"%"];
+      vals.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===0)td.className=rc;if(i===2)td.style.color=profit>=0?"#0ecb81":"#f6465d";tr.appendChild(td);});
+      body.appendChild(tr);rank++;
+    });
+    if(!body.children.length)body.innerHTML='<tr><td colspan="5">لا توجد بيانات كافية حالياً.</td></tr>';
+  }catch(e){console.error(e);body.innerHTML='<tr><td colspan="5" style="color:red">حدث خطأ في جلب البيانات.</td></tr>';}
+};
+function startTradesListener(uid){
+  if(tradesUnsubscribe)tradesUnsubscribe();
+  const q=query(collection(db,"trades"),where("userId","==",uid),limit(50));
+  tradesUnsubscribe=onSnapshot(q,snap=>{
+    const body=document.getElementById("history-table-body");body.innerHTML="";
+    const trades=[];snap.forEach(d=>trades.push({id:d.id,...d.data()}));
+    trades.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    trades.slice(0,10).forEach(t=>{
+      const date=t.createdAt?new Date(t.createdAt).toLocaleTimeString("ar-EG"):"-";
+      const status=t.status==="open"?"جارية":t.status==="won"?"ربح":"خسارة";
+      const color=t.status==="won"?"#0ecb81":t.status==="lost"?"#f6465d":"#848e9c";
+      const pnl=t.status==="open"?"-":`${Number(t.pnl||0)>0?"+":""}${Number(t.pnl||0).toFixed(2)}$`;
+      const tr=document.createElement("tr");
+      [date,t.symbol||"-",t.direction==="call"?"صعود":"هبوط",`$${t.amount||0}`,status,pnl].forEach((v,i)=>{
+        const td=document.createElement("td");td.textContent=v;if(i>=4)td.style.color=color;tr.appendChild(td);
+      });
+      body.appendChild(tr);
+      if(t.status!=="open"&&!window.processedTrades.has(t.id)){window.processedTrades.add(t.id);showResultPopup(t);}
+    });
+  });
+}
+function showResultPopup(t){
+  const title=document.getElementById("popup-title"),pnl=document.getElementById("popup-pnl");
+  if(t.status==="won"){title.textContent="🎉 ربحت!";title.style.color="#0ecb81";pnl.textContent=`+ $${Number(t.pnl||0).toFixed(2)}`;pnl.style.color="#0ecb81";}
+  else{title.textContent="❌ خسرت";title.style.color="#f6465d";pnl.textContent=`- $${Math.abs(Number(t.pnl||0)).toFixed(2)}`;pnl.style.color="#f6465d";}
+  document.getElementById("result-popup").style.display="block";
+}
+window.executeTrade=async direction=>{
+  const user=auth.currentUser;if(!user)return alert("يجب تسجيل الدخول أولاً");
+  const amount=Number(document.getElementById("trade-amount").value),duration=Number(document.getElementById("trade-duration").value);
+  if(!currentSymbol)return alert("اختر الزوج أولاً");
+  if(!Number.isFinite(amount)||amount<=0)return alert("أدخل مبلغاً صحيحاً");
+  if(!latestPrice||latestPrice<=0)return alert("انتظر تحميل السعر أولاً");
+  const token=await user.getIdToken(),userRef=doc(db,"users",user.uid),userSnap=await getDoc(userRef);
+  if(!userSnap.exists())return alert("لا يوجد حساب");
+  const currentBalance=Number(userSnap.data().balance||0);
+  if(currentBalance<amount)return alert("رصيدك غير كافٍ");
+  const btn=direction==="call"?document.querySelector(".btn-call"):document.querySelector(".btn-put");
+  const original=btn.textContent;btn.disabled=true;btn.textContent="...";
+  const now=Date.now(),tradeId=`${user.uid}_${now}`;
+  try{
+    await updateDoc(userRef,{balance:currentBalance-amount});
+    await setDoc(doc(db,"trades",tradeId),{userId:user.uid,symbol:currentSymbol,direction,amount,entryPrice:latestPrice,status:"open",pnl:0,createdAt:now,expiresAt:now+duration*1000});
+    const response=await fetch(`${API_BASE_URL}/api/trade/open`,{
+      method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`},
+      body:JSON.stringify({symbol:currentSymbol,direction,amount,entryPrice:latestPrice,durationSeconds:duration,tradeId})
+    });
+    if(!response.ok)throw new Error(`فشل السيرفر: ${await response.text()}`);
+    const data=await response.json();if(!data.success)throw new Error(data.error||"خطأ غير معروف من السيرفر");
+  }catch(e){
+    console.error("Trade open error",e);alert("خطأ: "+e.message);
+    try{await updateDoc(userRef,{balance:currentBalance});await deleteDoc(doc(db,"trades",tradeId));}catch(rollbackError){console.error("Rollback error",rollbackError);}
+  }finally{btn.textContent=original;btn.disabled=false;}
+};
+</script>
 </body>
 </html>
