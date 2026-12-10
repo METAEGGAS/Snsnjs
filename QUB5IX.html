@@ -92,7 +92,6 @@
                     <option value="15">15 ثانية</option>
                     <option value="30">30 ثانية</option>
                     <option value="60" selected>دقيقة واحدة</option>
-                    <option value="300">5 دقائق</option>
                 </select>
             </div>
             <div class="input-group">
@@ -395,7 +394,7 @@
         const chartArea = document.querySelector('.chart-area');
         
         let currentSymbol = null, candles = [], latestPrice = 0, previousPrice = 0, ws = null;
-        let rawTicks = []; // تخزين جميع الأسعار الخام (لحظية)
+        let rawTicks = []; 
         let currentTimeframe = 60; // بالثواني
         const maxCandles = 50;
         let fetchInterval = null;
@@ -466,24 +465,19 @@
             ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
         }
 
-        // ✅ تجميع الشموع من الأسعار الخام (Ticks) بناءً على الفريم
+        // ✅ دالة بناء الشموع من النبضات بدقة
         function buildCandlesFromTicks() {
             if (rawTicks.length === 0) return;
             
-            // ترتيب الأسعار حسب الوقت
             rawTicks.sort((a, b) => a.timestamp - b.timestamp);
-
             const grouped = {};
+
             rawTicks.forEach(tick => {
                 const bucketTime = Math.floor(tick.timestamp / (currentTimeframe * 1000)) * (currentTimeframe * 1000);
                 
                 if (!grouped[bucketTime]) {
                     grouped[bucketTime] = { 
-                        open: tick.price, 
-                        high: tick.price, 
-                        low: tick.price, 
-                        close: tick.price, 
-                        timestamp: bucketTime 
+                        open: tick.price, high: tick.price, low: tick.price, close: tick.price, timestamp: bucketTime 
                     };
                 } else {
                     grouped[bucketTime].high = Math.max(grouped[bucketTime].high, tick.price);
@@ -493,29 +487,25 @@
             });
 
             candles = Object.values(grouped);
-            
-            // الاحتفاظ بآخر 50 شمعة فقط
             if (candles.length > maxCandles) {
                 candles = candles.slice(candles.length - maxCandles);
             }
-            
             drawChart();
         }
 
         async function loadHistoricalCandles(symbol) {
             try {
                 if (symbol.includes('OTC')) {
-                    // للأزواج الوهمية، نطلب الشموع التاريخية من الخادم (التي يولدها بدقة دقيقة)
                     const encodedSymbol = encodeURIComponent(symbol);
-                    const response = await fetch(`${API_BASE_URL}/api/market/history?symbol=${encodedSymbol}&limit=100`);
+                    const response = await fetch(`${API_BASE_URL}/api/market/history?symbol=${encodedSymbol}&limit=50`);
                     if (!response.ok) return;
                     const data = await response.json();
                     
                     if (data && data.length > 0) {
-                        // نقوم بتحويل كل شمعة دقيقة إلى 12 "نبضة سعرية" لتسهيل التجميع لاحقاً
                         rawTicks = [];
+                        // نقوم بتكسير شموع الدقيقة القادمة من الخادم إلى 12 جزء (كل 5 ثوانٍ)
+                        // لكي يتمكن المتصفح من تجميعها بشكل صحيح
                         data.forEach(candle => {
-                            // إضافة 12 نقطة وهمية داخل كل دقيقة (كل 5 ثوانٍ)
                             for (let i = 0; i < 12; i++) {
                                 rawTicks.push({
                                     price: candle.open + ((candle.close - candle.open) * (i / 11)),
@@ -526,7 +516,6 @@
                         buildCandlesFromTicks();
                     }
                 } else {
-                    // للأزواج الحقيقية، نطلب من Biquote بناءً على الفريم
                     const bqSymbol = symbol.replace('/', '');
                     let interval = "1m";
                     if (currentTimeframe === 300) interval = "5m";
@@ -619,7 +608,14 @@
         window.changeTimeframe = () => {
             const select = document.getElementById('timeframe-select');
             currentTimeframe = parseInt(select.value);
-            buildCandlesFromTicks(); // إعادة التجميع بناءً على الفريم الجديد
+            
+            if (currentSymbol.includes('OTC')) {
+                // إعادة بناء الشموع من النبضات المخزنة (الأزواج الوهمية)
+                buildCandlesFromTicks();
+            } else {
+                // جلب تاريخي جديد من Biquote (للأزواج الحقيقية)
+                loadHistoricalCandles(currentSymbol);
+            }
         };
 
         function connectWebSocket() {
@@ -645,9 +641,9 @@
                         if (latestPrice > previousPrice) priceEl.className = 'price-up';
                         else if (latestPrice < previousPrice) priceEl.className = 'price-down';
 
-                        // إضافة السعر إلى المخزن الخام
+                        // إضافة النبضة الحية
                         rawTicks.push({ price: latestPrice, timestamp: pairData.timestamp });
-                        if (rawTicks.length > 2000) rawTicks.shift(); // الاحتفاظ بآخر 2000 نبضة فقط
+                        if (rawTicks.length > 2000) rawTicks.shift(); 
                         
                         buildCandlesFromTicks();
                     }
@@ -670,8 +666,6 @@
                     
                     if (latestPrice > previousPrice) priceEl.className = 'price-up';
                     else if (latestPrice < previousPrice) priceEl.className = 'price-down';
-
-                    // للأزواج الحقيقية، نعتمد على شموع Biquote فقط
                 }
             }, 1500);
         }
