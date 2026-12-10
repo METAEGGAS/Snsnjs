@@ -90,7 +90,6 @@
                 <select id="timeframe-select" onchange="changeTimeframe()">
                     <option value="5">5 ثوانٍ</option>
                     <option value="60" selected>دقيقة واحدة</option>
-                    <option value="300">5 دقائق</option>
                 </select>
             </div>
             <div class="input-group">
@@ -463,7 +462,19 @@
             ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
         }
 
-        // دالة تحديث الشموع (تعتمد الآن على استقبال الشموع الجاهزة من الخادم)
+        // ✅ دالة تحديث الشمعة الأخيرة بالسعر الحالي
+        function updateCurrentCandle(price) {
+            if (candles.length === 0) return;
+            
+            const lastCandle = candles[candles.length - 1];
+            lastCandle.close = price;
+            lastCandle.high = Math.max(lastCandle.high, price);
+            lastCandle.low = Math.min(lastCandle.low, price);
+            
+            drawChart();
+        }
+
+        // دالة تحديث الشموع بناءً على استقبال البيانات من الخادم
         function updateCandlesFromServer(newCandles) {
             if (!newCandles || newCandles.length === 0) return;
             
@@ -477,7 +488,6 @@
 
         async function loadHistoricalCandles(symbol) {
             try {
-                // إرسال الفريم الحالي إلى الخادم (5 أو 60)
                 const encodedSymbol = encodeURIComponent(symbol);
                 const response = await fetch(`${API_BASE_URL}/api/market/history?symbol=${encodedSymbol}&limit=50&timeframe=${currentTimeframe}`);
                 
@@ -578,6 +588,9 @@
                         
                         if (latestPrice > previousPrice) priceEl.className = 'price-up';
                         else if (latestPrice < previousPrice) priceEl.className = 'price-down';
+
+                        // ✅ تحديث الشمعة الأخيرة بناءً على السعر الجديد
+                        updateCurrentCandle(latestPrice);
                     }
                 }
             };
