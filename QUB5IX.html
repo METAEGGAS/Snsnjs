@@ -392,7 +392,7 @@
         const chartArea = document.querySelector('.chart-area');
         
         let currentSymbol = null, candles = [], latestPrice = 0, previousPrice = 0, ws = null;
-        let currentTimeframe = 60; // بالثواني
+        let currentTimeframe = 60; // 60 أو 5
         const maxCandles = 50;
         let fetchInterval = null;
 
@@ -462,22 +462,8 @@
             ctx.fillText(last.close.toFixed(4), canvas.width - 5, lastY);
         }
 
-        // ✅ دالة تحديث الشمعة الأخيرة بالسعر الحالي
-        function updateCurrentCandle(price) {
-            if (candles.length === 0) return;
-            
-            const lastCandle = candles[candles.length - 1];
-            lastCandle.close = price;
-            lastCandle.high = Math.max(lastCandle.high, price);
-            lastCandle.low = Math.min(lastCandle.low, price);
-            
-            drawChart();
-        }
-
-        // دالة تحديث الشموع بناءً على استقبال البيانات من الخادم
         function updateCandlesFromServer(newCandles) {
             if (!newCandles || newCandles.length === 0) return;
-            
             candles = newCandles;
             if (candles.length > 0) {
                 latestPrice = candles[candles.length - 1].close;
@@ -589,8 +575,12 @@
                         if (latestPrice > previousPrice) priceEl.className = 'price-up';
                         else if (latestPrice < previousPrice) priceEl.className = 'price-down';
 
-                        // ✅ تحديث الشمعة الأخيرة بناءً على السعر الجديد
-                        updateCurrentCandle(latestPrice);
+                        // ✅ تحديث الشمعة الحية بناءً على الفريم المختار
+                        if (currentTimeframe === 5 && pairData.live5s) {
+                            updateLiveCandle(pairData.live5s);
+                        } else if (currentTimeframe === 60 && pairData.live1m) {
+                            updateLiveCandle(pairData.live1m);
+                        }
                     }
                 }
             };
@@ -613,6 +603,24 @@
                     else if (latestPrice < previousPrice) priceEl.className = 'price-down';
                 }
             }, 1500);
+        }
+
+        // دالة تحديث الشمعة الحية (تستبدل الشمعة الأخيرة أو تضيف جديدة)
+        function updateLiveCandle(liveCandle) {
+            if (candles.length === 0) {
+                candles.push(liveCandle);
+            } else {
+                const lastCandle = candles[candles.length - 1];
+                if (lastCandle.timestamp === liveCandle.timestamp) {
+                    // نفس الشمعة: تحديث
+                    candles[candles.length - 1] = liveCandle;
+                } else {
+                    // شمعة جديدة: إضافة
+                    candles.push(liveCandle);
+                    if (candles.length > maxCandles) candles.shift();
+                }
+            }
+            drawChart();
         }
 
         document.getElementById('symbol-select').addEventListener('change', (e) => {
