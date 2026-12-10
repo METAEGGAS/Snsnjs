@@ -386,13 +386,14 @@
             popup.style.display = 'block';
         }
 
-        const API_BASE_URL = "https://qubix-engine-new.05318352256cc.workers.dev";
+        // ✅ تم تحديث الرابط إلى الحساب الجديد
+        const API_BASE_URL = "https://qubix-engine-new.05318352256bna.workers.dev";
         const canvas = document.getElementById('chart');
         const ctx = canvas.getContext('2d');
         const chartArea = document.querySelector('.chart-area');
         
         let currentSymbol = null, candles = [], latestPrice = 0, previousPrice = 0, ws = null;
-        let currentTimeframe = 60; // 60 أو 5
+        let currentTimeframe = 60; 
         const maxCandles = 50;
         let fetchInterval = null;
 
@@ -575,7 +576,6 @@
                         if (latestPrice > previousPrice) priceEl.className = 'price-up';
                         else if (latestPrice < previousPrice) priceEl.className = 'price-down';
 
-                        // ✅ تحديث الشمعة الحية بناءً على الفريم المختار
                         if (currentTimeframe === 5 && pairData.live5s) {
                             updateLiveCandle(pairData.live5s);
                         } else if (currentTimeframe === 60 && pairData.live1m) {
@@ -605,17 +605,14 @@
             }, 1500);
         }
 
-        // دالة تحديث الشمعة الحية (تستبدل الشمعة الأخيرة أو تضيف جديدة)
         function updateLiveCandle(liveCandle) {
             if (candles.length === 0) {
                 candles.push(liveCandle);
             } else {
                 const lastCandle = candles[candles.length - 1];
                 if (lastCandle.timestamp === liveCandle.timestamp) {
-                    // نفس الشمعة: تحديث
                     candles[candles.length - 1] = liveCandle;
                 } else {
-                    // شمعة جديدة: إضافة
                     candles.push(liveCandle);
                     if (candles.length > maxCandles) candles.shift();
                 }
