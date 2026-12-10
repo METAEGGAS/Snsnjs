@@ -383,7 +383,6 @@
             popup.style.display = 'block';
         }
 
-        // ✅ تم تصحيح الرابط هنا
         const API_BASE_URL = "https://qubix-engine-new.05318352256oooo.workers.dev";
         const canvas = document.getElementById('chart');
         const ctx = canvas.getContext('2d');
@@ -573,8 +572,28 @@
                         if (latestPrice > previousPrice) priceEl.className = 'price-up';
                         else if (latestPrice < previousPrice) priceEl.className = 'price-down';
 
-                        if (currentTimeframe === 5 && pairData.live5s) {
-                            updateLiveCandle(pairData.live5s);
+                        // ✅ البناء الحقيقي لشمعة الـ 5 ثواني في المتصفح
+                        if (currentTimeframe === 5) {
+                            const now = Date.now();
+                            const bucketTime = Math.floor(now / 5000) * 5000;
+                            
+                            if (candles.length === 0) {
+                                candles.push({ open: latestPrice, high: latestPrice, low: latestPrice, close: latestPrice, timestamp: bucketTime });
+                            } else {
+                                const lastCandle = candles[candles.length - 1];
+                                if (lastCandle.timestamp === bucketTime) {
+                                    // تحديث الشمعة الحالية
+                                    lastCandle.close = latestPrice;
+                                    lastCandle.high = Math.max(lastCandle.high, latestPrice);
+                                    lastCandle.low = Math.min(lastCandle.low, latestPrice);
+                                } else {
+                                    // إنشاء شمعة جديدة بناءً على سعر إغلاق السابقة
+                                    const newOpen = lastCandle.close;
+                                    candles.push({ open: newOpen, high: Math.max(newOpen, latestPrice), low: Math.min(newOpen, latestPrice), close: latestPrice, timestamp: bucketTime });
+                                    if (candles.length > maxCandles) candles.shift();
+                                }
+                            }
+                            drawChart();
                         } else if (currentTimeframe === 60 && pairData.live1m) {
                             updateLiveCandle(pairData.live1m);
                         }
