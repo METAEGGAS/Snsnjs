@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101522">
+<title>QUBIX | Trading Signal Bot</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2b;--panel2:#182338;--line:#26344d;--text:#edf3ff;--muted:#91a0b8;--cyan:#38d6d0;--green:#26d69a;--red:#ff647c;--gold:#f3c969}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% 0%,#172b43 0%,transparent 40%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:1080px;margin:auto;padding:24px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#36ddd0,#6578ff);display:grid;place-items:center;color:#07121e;font-weight:900;font-size:21px;box-shadow:0 8px 30px #38d6d033}
+h1{font-size:20px;margin:0;letter-spacing:.5px}
+.sub{font-size:12px;color:var(--muted);margin-top:5px}
+.status{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#121b2b;padding:9px 13px;border-radius:30px;font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:#718096}
+.status.running .dot{background:var(--green);box-shadow:0 0 12px var(--green)}
+.grid{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}
+.card{background:linear-gradient(145deg,#151f32,#101827);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 40px #0002}
+.card-title{font-size:13px;color:var(--muted);margin:0 0 16px}
+.signal{min-height:280px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative;overflow:hidden}
+.signal:before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:#38d6d00b;filter:blur(5px)}
+.signal>*{position:relative}
+.signal-kicker{color:var(--cyan);font-size:11px;letter-spacing:2px;font-weight:bold}
+.pair{font-size:clamp(25px,5vw,38px);font-weight:800;margin:16px 0 8px;direction:ltr}
+.direction{font-size:20px;font-weight:900;padding:9px 25px;border-radius:12px;margin:7px 0 18px;direction:ltr}
+.direction.call{color:var(--green);background:#26d69a18;border:1px solid #26d69a55}
+.direction.put{color:var(--red);background:#ff647c18;border:1px solid #ff647c55}
+.meta{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.meta-item{background:var(--panel2);border:1px solid var(--line);padding:10px 15px;border-radius:11px;min-width:112px}
+.meta-item small{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}
+.meta-item strong{font-size:14px;direction:ltr;display:block}
+.controls{display:flex;gap:10px;margin-top:18px}
+button{border:0;border-radius:11px;padding:13px 18px;font-weight:800;font-size:14px;cursor:pointer;flex:1;transition:.2s}
+button:active{transform:scale(.98)}
+#start{background:linear-gradient(135deg,#35ded0,#55a9ff);color:#07121e}
+#stop{background:#29354a;color:#dce6f7}
+#stop:disabled{opacity:.45;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:15px}
+.stat small{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}
+.stat strong{font-size:23px;direction:ltr;display:block}
+.stat .tiny{font-size:11px;color:var(--muted);margin-top:5px}
+.countdown{font-size:32px!important;color:var(--cyan)}
+.note{color:var(--muted);font-size:11px;line-height:1.8;margin:15px 0 0}
+.log-card{margin-top:16px}
+.log-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.log-head h2{font-size:14px;margin:0}
+.clear{background:transparent;color:var(--muted);font-size:11px;padding:6px 10px;flex:0}
+.log{display:flex;flex-direction:column;gap:8px;max-height:270px;overflow:auto}
+.log-row{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:8px;align-items:center;background:#0e1726;border:1px solid #202d43;padding:11px 12px;border-radius:10px;font-size:12px}
+.log-row .ltr{direction:ltr;text-align:right}
+.tag{font-size:10px;font-weight:bold;padding:5px 8px;border-radius:7px;justify-self:start;direction:ltr}
+.tag.call{color:var(--green);background:#26d69a18}.tag.put{color:var(--red);background:#ff647c18}
+.empty{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+.footer{text-align:center;color:#66758d;font-size:10px;margin-top:20px;line-height:1.8}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:17px 12px 30px}.card{padding:16px}header{align-items:flex-start}.status{font-size:10px}.signal{min-height:250px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">Q</div>
+      <div><h1>TRADING SIGNAL BOT</h1><div class="sub">نظام إرسال توصيات تلقائي عبر Telegram</div></div>
+    </div>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">متوقف</span></div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-title">آخر توصية مرسلة</div>
+      <div class="signal">
+        <div class="signal-kicker">✦ LIVE SIGNAL ✦</div>
+        <div class="pair" id="pair">---</div>
+        <div class="direction" id="direction">WAITING</div>
+        <div class="meta">
+          <div class="meta-item"><small>مدة الصفقة</small><strong>05:00 MIN</strong></div>
+          <div class="meta-item"><small>وقت الإرسال</small><strong id="sentAt">--:--:--</strong></div>
+          <div class="meta-item"><small>وقت التنفيذ</small><strong id="entryAt">--:--:--</strong></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="start">▶ تشغيل البوت</button>
+        <button id="stop" disabled>■ إيقاف</button>
+      </div>
+      <p class="note">تُرسل أول توصية فور التشغيل، ثم توصية جديدة كل 60 ثانية. وقت التنفيذ لكل توصية بعد إرسالها بدقيقة واحدة.</p>
+    </section>
+
+    <aside class="card">
+      <div class="card-title">حالة النظام</div>
+      <div class="stats">
+        <div class="stat"><small>التوصيات المرسلة</small><strong id="sentCount">0</strong><div class="tiny">منذ بدء التشغيل</div></div>
+        <div class="stat"><small>المدة</small><strong>5:00</strong><div class="tiny">دقائق لكل صفقة</div></div>
+        <div class="stat"><small>التوصية التالية خلال</small><strong class="countdown" id="countdown">--:--</strong><div class="tiny">العد التنازلي للإرسال</div></div>
+        <div class="stat"><small>الأزواج المتاحة</small><strong>24</strong><div class="tiny">اختيار عشوائي</div></div>
+      </div>
+      <p class="note">المنطقة الزمنية: Europe/Istanbul<br>الاتجاه والزوج يتم اختيارهما عشوائياً. هذه إشارات تجريبية وليست تحليلاً للسوق أو ضماناً للربح.</p>
+    </aside>
+  </div>
+
+  <section class="card log-card">
+    <div class="log-head"><h2>سجل التوصيات</h2><button class="clear" id="clearLog">مسح السجل</button></div>
+    <div class="log" id="log"><div class="empty">لم يتم إرسال أي توصية بعد.</div></div>
+  </section>
+  <div class="footer">TELEGRAM AUTOMATION • RANDOM DEMO SIGNALS<br>يجب إبقاء الصفحة مفتوحة والاتصال بالإنترنت لاستمرار الإرسال.</div>
+</div>
+
+<script>
+/* إعدادات Telegram */
+const BOT_TOKEN = "8845943752:AAHfH9LAsdRZ2dZ5Kn5POxQUOd09dMs5qds";
+const CHAT_ID = "8599240795";
+
+/* إعدادات نظام التوصيات */
+const DURATION_MINUTES = 5;
+const SIGNAL_INTERVAL_MS = 60_000;
+const EXECUTION_DELAY_MS = 60_000;
+const PAIRS = [
+  "AED/CNY OTC","AUD/CAD OTC","AUD/CHF OTC","AUD/NZD OTC",
+  "AUD/USD OTC","CAD/CHF OTC","EUR/JPY OTC","EUR/RUB OTC",
+  "LBP/USD OTC","QAR/CNY OTC","USD/ARS OTC","USD/BRL OTC",
+  "USD/CHF OTC","USD/INR OTC","USD/SGD OTC","USD/THB OTC",
+  "USD/VND OTC","YER/USD OTC","USD/DZD OTC","EUR/GBP OTC",
+  "GBP/USD OTC","USD/MXN OTC","BHD/CNY OTC","USD/MYR OTC"
+];
+
+const $ = id => document.getElementById(id);
+let running = false;
+let timerId = null;
+let countdownId = null;
+let nextSendAt = 0;
+let sentCount = 0;
+let generation = 0;
+
+function nowInIstanbul(){
+  return new Date(new Date().toLocaleString("en-US", {timeZone:"Europe/Istanbul"}));
+}
+function timeString(date){
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone:"Europe/Istanbul", hour:"2-digit", minute:"2-digit", second:"2-digit",
+    hour12:false
+  }).format(date);
+}
+function randomItem(items){ return items[Math.floor(Math.random()*items.length)]; }
+
+function buildSignal(){
+  const sent = new Date();
+  const entry = new Date(sent.getTime() + EXECUTION_DELAY_MS);
+  return {
+    pair: randomItem(PAIRS),
+    direction: Math.random() < 0.5 ? "CALL" : "PUT",
+    sent, entry
+  };
+}
+
+function telegramMessage(signal){
+  const call = signal.direction === "CALL";
+  return [
+    "╔══════════════════════╗",
+    "      ⚡ TRADING SIGNAL ⚡",
+    "╚══════════════════════╝",
+    "",
+    `💱 PAIR      : ${signal.pair}`,
+    `⏳ DURATION  : ${DURATION_MINUTES} MINUTES`,
+    `🕒 SIGNAL    : ${timeString(signal.sent)}`,
+    `🎯 EXECUTION : ${timeString(signal.entry)}`,
+    `${call ? "🟢" : "🔴"} DIRECTION  : ${signal.direction}`,
+    "",
+    "━━━━━━━━━━━━━━━━━━━━━━",
+    "⚠️ Random demo signal"
+  ].join("\n");
+}
+
+/* إرسال POST من المتصفح. no-cors يمنع قراءة الرد لكنه يسمح بإرسال الطلب. */
+async function sendTelegram(text){
+  const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+  const body = new URLSearchParams({chat_id:CHAT_ID, text});
+  await fetch(url, {
+    method:"POST",
+    mode:"no-cors",
+    headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
+    body
+  });
+}
+
+function renderSignal(signal){
+  $("pair").textContent = signal.pair;
+  $("direction").textContent = signal.direction;
+  $("direction").className = "direction " + signal.direction.toLowerCase();
+  $("sentAt").textContent = timeString(signal.sent);
+  $("entryAt").textContent = timeString(signal.entry);
+}
+
+function addLog(signal, resultText){
+  const log = $("log");
+  const empty = log.querySelector(".empty");
+  if(empty) empty.remove();
+  const row = document.createElement("div");
+  row.className = "log-row";
+  const pair = document.createElement("strong");
+  pair.className = "ltr";
+  pair.textContent = signal.pair;
+  const time = document.createElement("span");
+  time.className = "ltr";
+  time.textContent = timeString(signal.sent);
+  const tag = document.createElement("span");
+  tag.className = "tag " + signal.direction.toLowerCase();
+  tag.textContent = signal.direction;
+  row.append(pair,time,tag);
+  log.prepend(row);
+}
+
+async function sendSignal(){
+  if(!running) return;
+  const thisGeneration = generation;
+  const signal = buildSignal();
+  renderSignal(signal);
+  sentCount++;
+  $("sentCount").textContent = sentCount;
+  addLog(signal);
+
+  try{
+    await sendTelegram(telegramMessage(signal));
+    // no-cors response is opaque, so the browser cannot verify Telegram acceptance.
+  }catch(error){
+    console.error("Telegram request failed:", error);
+    alert("تعذر إرسال طلب Telegram. تحقق من الإنترنت والتوكن و Chat ID.");
+  }
+
+  if(!running || thisGeneration !== generation) return;
+  nextSendAt = Date.now() + SIGNAL_INTERVAL_MS;
+  scheduleNext(thisGeneration);
+}
+
+function scheduleNext(thisGeneration){
+  clearTimeout(timerId);
+  clearInterval(countdownId);
+  updateCountdown();
+  countdownId = setInterval(updateCountdown, 250);
+  timerId = setTimeout(async ()=>{
+    if(!running || thisGeneration !== generation) return;
+    await sendSignal();
+  }, Math.max(0,nextSendAt-Date.now()));
+}
+
+function updateCountdown(){
+  if(!running){ $("countdown").textContent="--:--"; return; }
+  const left = Math.max(0,nextSendAt-Date.now());
+  const seconds = Math.ceil(left/1000);
+  $("countdown").textContent =
+    String(Math.floor(seconds/60)).padStart(2,"0")+":"+
+    String(seconds%60).padStart(2,"0");
+}
+
+function startBot(){
+  if(running) return;
+  if(!BOT_TOKEN || !CHAT_ID){
+    alert("أدخل BOT_TOKEN و CHAT_ID داخل إعدادات الملف.");
+    return;
+  }
+  running = true;
+  generation++;
+  $("status").classList.add("running");
+  $("statusText").textContent = "يعمل";
+  $("start").disabled = true;
+  $("stop").disabled = false;
+  clearTimeout(timerId);
+  clearInterval(countdownId);
+  sendSignal();
+}
+
+function stopBot(){
+  running = false;
+  generation++;
+  clearTimeout(timerId);
+  clearInterval(countdownId);
+  $("status").classList.remove("running");
+  $("statusText").textContent = "متوقف";
+  $("start").disabled = false;
+  $("stop").disabled = true;
+  $("countdown").textContent = "--:--";
+}
+
+$("start").addEventListener("click",startBot);
+$("stop").addEventListener("click",stopBot);
+$("clearLog").addEventListener("click",()=>{$("log").innerHTML='<div class="empty">السجل فارغ.</div>';});
+</script>
+</body>
+</html>
