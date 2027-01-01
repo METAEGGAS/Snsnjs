@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUBIX Chart 5s</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #131722; color: #d1d4dc; font-family: -apple-system, Arial, sans-serif; overflow: hidden; }
+  #app { display: flex; height: 100vh; }
+  #sidebar { width: 220px; background: #1e222d; border-left: 1px solid #2a2e39; overflow-y: auto; }
+  .pair-item { padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #2a2e39; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .pair-item:hover { background: #2a2e39; }
+  .pair-item.active { background: #2962ff; color: #fff; }
+  .pair-price { font-weight: bold; font-size: 12px; }
+  .up { color: #26a69a; } .down { color: #ef5350; }
+  #main { flex: 1; display: flex; flex-direction: column; }
+  #topbar { height: 50px; background: #1e222d; border-bottom: 1px solid #2a2e39; display: flex; align-items: center; padding: 0 16px; gap: 20px; }
+  #topbar h2 { font-size: 16px; }
+  #status { font-size: 12px; padding: 3px 10px; border-radius: 10px; background: #2a2e39; }
+  #status.live { background: #26a69a; color: #fff; }
+  #status.off { background: #ef5350; color: #fff; }
+  #chartWrap { flex: 1; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; }
+  #legend { position: absolute; top: 10px; left: 10px; font-size: 12px; background: rgba(30,34,45,0.8); padding: 6px 10px; border-radius: 6px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sidebar"></div>
+  <div id="main">
+    <div id="topbar">
+      <h2 id="pairTitle">XAU/USD (OTC)</h2>
+      <span id="livePrice">—</span>
+      <span id="status" class="off">غير متصل</span>
+      <span id="tf" style="font-size:12px;color:#787b86;">فريم 5 ثوانٍ</span>
+    </div>
+    <div id="chartWrap">
+      <canvas id="chart"></canvas>
+      <div id="legend"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const WS_URL = "wss://qubix-engine-new.05318352256cs.workers.dev/api/market/live";
+const TF_MS = 5000; // فريم 5 ثوانٍ
+const MAX_CANDLES = 120; // آخر 120 شمعة (10 دقائق)
+
+let ws = null;
+let selectedSymbol = null;
+let lastPrices = new Map();      // symbol -> آخر سعر
+let candles = new Map();         // symbol -> [candles]
+let currentCandle = new Map();   // symbol -> الشمعة الحالية 5s
+
+const sidebar = document.getElementById('sidebar');
+const pairTitle = document.getElementById('pairTitle');
+const livePriceEl = document.getElementById('livePrice');
+const statusEl = document.getElementById('status');
+const legend = document.getElementById('legend');
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+
+// ═══ إدارة الأزواج ═══
+function ensureSymbol(symbol) {
+  if (!candles.has(symbol)) candles.set(symbol, []);
+  if (!currentCandle.has(symbol)) currentCandle.set(symbol, null);
+  if (!selectedSymbol) selectSymbol(symbol);
+}
+
+function selectSymbol(symbol) {
+  selectedSymbol = symbol;
+  pairTitle.textContent = symbol;
+  renderSidebar();
+  draw();
+}
+
+function renderSidebar() {
+  if (!lastPrices.size) return;
+  sidebar.innerHTML = '';
+  const sorted = Array.from(lastPrices.keys()).sort();
+  for (const sym of sorted) {
+    const price = lastPrices.get(sym);
+    const c = candles.get(sym) || [];
+    const prev = c.length > 1 ? c[c.length - 2].close : price;
+    const dir = price >= prev ? 'up' : 'down';
+    const div = document.createElement('div');
+    div.className = 'pair-item' + (sym === selectedSymbol ? ' active' : '');
+    div.innerHTML = `<span>${sym}</span><span class="pair-price ${dir}">${price.toFixed(4)}</span>`;
+    div.onclick = () => selectSymbol(sym);
+    sidebar.appendChild(div);
+  }
+}
+
+// ═══ معالجة التيك وتجميعه في شمعة 5s ═══
+function processTick(timestamp, pairs) {
+  const bucket = Math.floor(timestamp / TF_MS) * TF_MS;
+
+  for (const p of pairs) {
+    const { symbol, lastPrice } = p;
+    lastPrices.set(symbol, lastPrice);
+    ensureSymbol(symbol);
+
+    let cc = currentCandle.get(symbol);
+    if (!cc || cc.timestamp !== bucket) {
+      // إغلاق الشمعة السابقة إن وجدت
+      if (cc) {
+        const arr = candles.get(symbol);
+        arr.push(cc);
+        if (arr.length > MAX_CANDLES) arr.shift();
+      }
+      cc = { timestamp: bucket, open: lastPrice, high: lastPrice, low: lastPrice, close: lastPrice };
+      currentCandle.set(symbol, cc);
+    } else {
+      cc.high = Math.max(cc.high, lastPrice);
+      cc.low = Math.min(cc.low, lastPrice);
+      cc.close = lastPrice;
+    }
+  }
+
+  renderSidebar();
+  updateLegend();
+  draw();
+}
+
+// ═══ WebSocket ═══
+function connect() {
+  statusEl.textContent = 'جاري الاتصال...';
+  statusEl.className = 'off';
+  ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => {
+    statusEl.textContent = 'مباشر';
+    statusEl.className = 'live';
+  };
+
+  ws.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      if (data.type === 'snapshot_1m' || data.type === 'tick_1m') {
+        processTick(data.timestamp, data.pairs || []);
+      }
+    } catch (e) { console.error(e); }
+  };
+
+  ws.onclose = () => {
+    statusEl.textContent = 'انقطع الاتصال';
+    statusEl.className = 'off';
+    setTimeout(connect, 2000);
+  };
+
+  ws.onerror = () => ws.close();
+}
+
+// ═══ رسم الشارت ═══
+function resize() {
+  const wrap = document.getElementById('chartWrap');
+  canvas.width = wrap.clientWidth * devicePixelRatio;
+  canvas.height = wrap.clientHeight * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resize);
+
+function draw() {
+  const W = canvas.width / devicePixelRatio;
+  const H = canvas.height / devicePixelRatio;
+  ctx.clearRect(0, 0, W, H);
+
+  if (!selectedSymbol) return;
+  const arr = (candles.get(selectedSymbol) || []).slice();
+  const cc = currentCandle.get(selectedSymbol);
+  if (cc) arr.push(cc);
+  if (!arr.length) return;
+
+  const padding = { top: 30, right: 70, bottom: 30, left: 10 };
+  const chartW = W - padding.left - padding.right;
+  const chartH = H - padding.top - padding.bottom;
+
+  let min = Infinity, max = -Infinity;
+  for (const c of arr) {
+    if (c.low < min) min = c.low;
+    if (c.high > max) max = c.high;
+  }
+  const range = (max - min) || (max * 0.001) || 1;
+  const pad = range * 0.1;
+  min -= pad; max += pad;
+
+  const y = (v) => padding.top + chartH - ((v - min) / (max - min)) * chartH;
+  const candleW = Math.max(4, Math.min(14, chartW / arr.length * 0.7));
+  const step = chartW / arr.length;
+
+  // خطوط أفقية + أسعار
+  ctx.strokeStyle = '#2a2e39';
+  ctx.fillStyle = '#787b86';
+  ctx.font = '11px Arial';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const val = min + (max - min) * (i / 5);
+    const yy = y(val);
+    ctx.beginPath(); ctx.moveTo(padding.left, yy); ctx.lineTo(W - padding.right, yy); ctx.stroke();
+    ctx.fillText(val.toFixed(4), W - padding.right + 6, yy + 4);
+  }
+
+  // الشموع
+  arr.forEach((c, i) => {
+    const x = padding.left + i * step + step / 2;
+    const up = c.close >= c.open;
+    ctx.strokeStyle = ctx.fillStyle = up ? '#26a69a' : '#ef5350';
+    // الفتيل
+    ctx.beginPath();
+    ctx.moveTo(x, y(c.high));
+    ctx.lineTo(x, y(c.low));
+    ctx.stroke();
+    // الجسم
+    const bodyTop = y(Math.max(c.open, c.close));
+    const bodyBot = y(Math.min(c.open, c.close));
+    const bodyH = Math.max(1, bodyBot - bodyTop);
+    ctx.fillRect(x - candleW / 2, bodyTop, candleW, bodyH);
+  });
+
+  // خط السعر الحالي
+  const last = arr[arr.length - 1].close;
+  const yy = y(last);
+  ctx.strokeStyle = '#2962ff';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(padding.left, yy); ctx.lineTo(W - padding.right, yy); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#2962ff';
+  ctx.fillRect(W - padding.right, yy - 9, padding.right, 18);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(last.toFixed(4), W - padding.right + 6, yy + 4);
+}
+
+function updateLegend() {
+  if (!selectedSymbol) return;
+  const arr = (candles.get(selectedSymbol) || []).slice();
+  const cc = currentCandle.get(selectedSymbol);
+  if (cc) arr.push(cc);
+  const last = arr[arr.length - 1];
+  if (!last) return;
+  const price = lastPrices.get(selectedSymbol);
+  livePriceEl.textContent = price ? price.toFixed(4) : '—';
+  livePriceEl.className = last.close >= last.open ? 'up' : 'down';
+  legend.innerHTML = `O: ${last.open.toFixed(4)} &nbsp; H: ${last.high.toFixed(4)}<br>L: ${last.low.toFixed(4)} &nbsp; C: ${last.close.toFixed(4)}`;
+}
+
+// بدء
+resize();
+connect();
+</script>
+</body>
+</html>
