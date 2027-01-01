@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QUBIX Chart 5s</title>
+<title>QUBIX Chart 5s - TradingView</title>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #131722; color: #d1d4dc; font-family: -apple-system, Arial, sans-serif; overflow: hidden; }
@@ -21,8 +22,8 @@
   #status.live { background: #26a69a; color: #fff; }
   #status.off { background: #ef5350; color: #fff; }
   #chartWrap { flex: 1; position: relative; }
-  canvas { width: 100%; height: 100%; display: block; }
-  #legend { position: absolute; top: 10px; left: 10px; font-size: 12px; background: rgba(30,34,45,0.8); padding: 6px 10px; border-radius: 6px; line-height: 1.6; }
+  #chart { width: 100%; height: 100%; }
+  #legend { position: absolute; top: 10px; left: 10px; font-size: 12px; background: rgba(30,34,45,0.8); padding: 6px 10px; border-radius: 6px; line-height: 1.6; z-index: 10; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -31,12 +32,12 @@
   <div id="main">
     <div id="topbar">
       <h2 id="pairTitle">XAU/USD (OTC)</h2>
-      <span id="livePrice">—</span>
+      <span id="livePrice" style="font-size:16px;font-weight:bold;">—</span>
       <span id="status" class="off">غير متصل</span>
       <span id="tf" style="font-size:12px;color:#787b86;">فريم 5 ثوانٍ</span>
     </div>
     <div id="chartWrap">
-      <canvas id="chart"></canvas>
+      <div id="chart"></div>
       <div id="legend"></div>
     </div>
   </div>
@@ -45,25 +46,42 @@
 <script>
 const WS_URL = "wss://qubix-engine-new.05318352256cs.workers.dev/api/market/live";
 const TF_MS = 5000; // فريم 5 ثوانٍ
-const MAX_CANDLES = 120; // آخر 120 شمعة (10 دقائق)
+const MAX_CANDLES = 500;
 
 let ws = null;
 let selectedSymbol = null;
-let lastPrices = new Map();      // symbol -> آخر سعر
-let candles = new Map();         // symbol -> [candles]
-let currentCandle = new Map();   // symbol -> الشمعة الحالية 5s
+let lastPrices = new Map();
+let candlesMap = new Map();     // symbol -> array of candles (history)
+let currentCandle = new Map();  // symbol -> current building candle
 
 const sidebar = document.getElementById('sidebar');
 const pairTitle = document.getElementById('pairTitle');
 const livePriceEl = document.getElementById('livePrice');
 const statusEl = document.getElementById('status');
 const legend = document.getElementById('legend');
-const canvas = document.getElementById('chart');
-const ctx = canvas.getContext('2d');
+
+// ═══ إنشاء الشارت ═══
+const chart = LightweightCharts.createChart(document.getElementById('chart'), {
+  layout: { background: { color: '#131722' }, textColor: '#d1d4dc' },
+  grid: { vertLines: { color: '#1e222d' }, horzLines: { color: '#1e222d' } },
+  crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+  rightPriceScale: { borderColor: '#2a2e39' },
+  timeScale: { borderColor: '#2a2e39', timeVisible: true, secondsVisible: true },
+  localization: { timeFormatter: (t) => new Date(t * 1000).toLocaleTimeString('en-GB') }
+});
+
+const candleSeries = chart.addCandlestickSeries({
+  upColor: '#26a69a',
+  downColor: '#ef5350',
+  borderUpColor: '#26a69a',
+  borderDownColor: '#ef5350',
+  wickUpColor: '#26a69a',
+  wickDownColor: '#ef5350'
+});
 
 // ═══ إدارة الأزواج ═══
 function ensureSymbol(symbol) {
-  if (!candles.has(symbol)) candles.set(symbol, []);
+  if (!candlesMap.has(symbol)) candlesMap.set(symbol, []);
   if (!currentCandle.has(symbol)) currentCandle.set(symbol, null);
   if (!selectedSymbol) selectSymbol(symbol);
 }
@@ -72,7 +90,7 @@ function selectSymbol(symbol) {
   selectedSymbol = symbol;
   pairTitle.textContent = symbol;
   renderSidebar();
-  draw();
+  refreshChart();
 }
 
 function renderSidebar() {
@@ -81,8 +99,8 @@ function renderSidebar() {
   const sorted = Array.from(lastPrices.keys()).sort();
   for (const sym of sorted) {
     const price = lastPrices.get(sym);
-    const c = candles.get(sym) || [];
-    const prev = c.length > 1 ? c[c.length - 2].close : price;
+    const arr = candlesMap.get(sym) || [];
+    const prev = arr.length ? arr[arr.length - 1].close : price;
     const dir = price >= prev ? 'up' : 'down';
     const div = document.createElement('div');
     div.className = 'pair-item' + (sym === selectedSymbol ? ' active' : '');
@@ -90,6 +108,29 @@ function renderSidebar() {
     div.onclick = () => selectSymbol(sym);
     sidebar.appendChild(div);
   }
+}
+
+// ═══ تحديث الشارت للرمز المختار ═══
+function refreshChart() {
+  if (!selectedSymbol) return;
+  const arr = candlesMap.get(selectedSymbol) || [];
+  const cc = currentCandle.get(selectedSymbol);
+  const all = cc ? [...arr, cc] : arr;
+
+  // تحويل الوقت إلى ثوانٍ (TradingView يتوقع Unix timestamp بالثواني)
+  const formatted = all.map(c => ({
+    time: Math.floor(c.timestamp / 1000),
+    open: c.open,
+    high: c.high,
+    low: c.low,
+    close: c.close
+  }));
+
+  candleSeries.setData(formatted);
+  if (formatted.length) {
+    chart.timeScale().fitContent();
+  }
+  updateLegend();
 }
 
 // ═══ معالجة التيك وتجميعه في شمعة 5s ═══
@@ -103,24 +144,44 @@ function processTick(timestamp, pairs) {
 
     let cc = currentCandle.get(symbol);
     if (!cc || cc.timestamp !== bucket) {
-      // إغلاق الشمعة السابقة إن وجدت
+      // إغلاق الشمعة السابقة
       if (cc) {
-        const arr = candles.get(symbol);
+        const arr = candlesMap.get(symbol);
         arr.push(cc);
         if (arr.length > MAX_CANDLES) arr.shift();
       }
-      cc = { timestamp: bucket, open: lastPrice, high: lastPrice, low: lastPrice, close: lastPrice };
+      // شمعة جديدة: نبدأ من السعر الحالي، ونضيف ذيلاً مصغراً لضمان واقعية
+      const microWick = lastPrice * 0.00002; // 0.002% ذيل مصغر
+      cc = {
+        timestamp: bucket,
+        open: lastPrice,
+        high: lastPrice + microWick,
+        low: lastPrice - microWick,
+        close: lastPrice
+      };
       currentCandle.set(symbol, cc);
     } else {
-      cc.high = Math.max(cc.high, lastPrice);
-      cc.low = Math.min(cc.low, lastPrice);
+      // تحديث الشمعة الحالية: كل تيك يوسّع النطاق
+      cc.high = Math.max(cc.high, lastPrice + lastPrice * 0.00001);
+      cc.low = Math.min(cc.low, lastPrice - lastPrice * 0.00001);
       cc.close = lastPrice;
+    }
+
+    // إذا كانت الشمعة الحالية للرمز المختار، نحدّث الشارت مباشرة
+    if (symbol === selectedSymbol) {
+      const time = Math.floor(cc.timestamp / 1000);
+      candleSeries.update({
+        time,
+        open: cc.open,
+        high: cc.high,
+        low: cc.low,
+        close: cc.close
+      });
     }
   }
 
   renderSidebar();
   updateLegend();
-  draw();
 }
 
 // ═══ WebSocket ═══
@@ -152,101 +213,24 @@ function connect() {
   ws.onerror = () => ws.close();
 }
 
-// ═══ رسم الشارت ═══
-function resize() {
-  const wrap = document.getElementById('chartWrap');
-  canvas.width = wrap.clientWidth * devicePixelRatio;
-  canvas.height = wrap.clientHeight * devicePixelRatio;
-  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-  draw();
-}
-window.addEventListener('resize', resize);
-
-function draw() {
-  const W = canvas.width / devicePixelRatio;
-  const H = canvas.height / devicePixelRatio;
-  ctx.clearRect(0, 0, W, H);
-
-  if (!selectedSymbol) return;
-  const arr = (candles.get(selectedSymbol) || []).slice();
-  const cc = currentCandle.get(selectedSymbol);
-  if (cc) arr.push(cc);
-  if (!arr.length) return;
-
-  const padding = { top: 30, right: 70, bottom: 30, left: 10 };
-  const chartW = W - padding.left - padding.right;
-  const chartH = H - padding.top - padding.bottom;
-
-  let min = Infinity, max = -Infinity;
-  for (const c of arr) {
-    if (c.low < min) min = c.low;
-    if (c.high > max) max = c.high;
-  }
-  const range = (max - min) || (max * 0.001) || 1;
-  const pad = range * 0.1;
-  min -= pad; max += pad;
-
-  const y = (v) => padding.top + chartH - ((v - min) / (max - min)) * chartH;
-  const candleW = Math.max(4, Math.min(14, chartW / arr.length * 0.7));
-  const step = chartW / arr.length;
-
-  // خطوط أفقية + أسعار
-  ctx.strokeStyle = '#2a2e39';
-  ctx.fillStyle = '#787b86';
-  ctx.font = '11px Arial';
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= 5; i++) {
-    const val = min + (max - min) * (i / 5);
-    const yy = y(val);
-    ctx.beginPath(); ctx.moveTo(padding.left, yy); ctx.lineTo(W - padding.right, yy); ctx.stroke();
-    ctx.fillText(val.toFixed(4), W - padding.right + 6, yy + 4);
-  }
-
-  // الشموع
-  arr.forEach((c, i) => {
-    const x = padding.left + i * step + step / 2;
-    const up = c.close >= c.open;
-    ctx.strokeStyle = ctx.fillStyle = up ? '#26a69a' : '#ef5350';
-    // الفتيل
-    ctx.beginPath();
-    ctx.moveTo(x, y(c.high));
-    ctx.lineTo(x, y(c.low));
-    ctx.stroke();
-    // الجسم
-    const bodyTop = y(Math.max(c.open, c.close));
-    const bodyBot = y(Math.min(c.open, c.close));
-    const bodyH = Math.max(1, bodyBot - bodyTop);
-    ctx.fillRect(x - candleW / 2, bodyTop, candleW, bodyH);
-  });
-
-  // خط السعر الحالي
-  const last = arr[arr.length - 1].close;
-  const yy = y(last);
-  ctx.strokeStyle = '#2962ff';
-  ctx.setLineDash([4, 4]);
-  ctx.beginPath(); ctx.moveTo(padding.left, yy); ctx.lineTo(W - padding.right, yy); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = '#2962ff';
-  ctx.fillRect(W - padding.right, yy - 9, padding.right, 18);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(last.toFixed(4), W - padding.right + 6, yy + 4);
-}
-
+// ═══ Legend ═══
 function updateLegend() {
   if (!selectedSymbol) return;
-  const arr = (candles.get(selectedSymbol) || []).slice();
-  const cc = currentCandle.get(selectedSymbol);
-  if (cc) arr.push(cc);
-  const last = arr[arr.length - 1];
-  if (!last) return;
   const price = lastPrices.get(selectedSymbol);
   livePriceEl.textContent = price ? price.toFixed(4) : '—';
-  livePriceEl.className = last.close >= last.open ? 'up' : 'down';
-  legend.innerHTML = `O: ${last.open.toFixed(4)} &nbsp; H: ${last.high.toFixed(4)}<br>L: ${last.low.toFixed(4)} &nbsp; C: ${last.close.toFixed(4)}`;
+  const cc = currentCandle.get(selectedSymbol);
+  if (!cc) { legend.innerHTML = ''; return; }
+  livePriceEl.className = cc.close >= cc.open ? 'up' : 'down';
+  legend.innerHTML = `O: ${cc.open.toFixed(4)} &nbsp; H: ${cc.high.toFixed(4)}<br>L: ${cc.low.toFixed(4)} &nbsp; C: ${cc.close.toFixed(4)}`;
 }
 
-// بدء
-resize();
+// ═══ بدء ═══
+chart.timeScale().applyOptions({ rightOffset: 5 });
+new ResizeObserver(() => chart.applyOptions({
+  width: document.getElementById('chart').clientWidth,
+  height: document.getElementById('chart').clientHeight
+})).observe(document.getElementById('chart'));
+
 connect();
 </script>
 </body>
